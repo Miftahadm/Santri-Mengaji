@@ -29,7 +29,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     <div className="min-h-screen bg-[#F6F8F7] flex flex-col justify-center px-4 py-8 sm:px-6">
       <div className="w-full max-w-md mx-auto space-y-5">
         <div className="rounded-3xl bg-white border border-slate-200/90 shadow-sm overflow-hidden">
-          {/* Top Emerald Banner */}
           <div className="bg-gradient-to-br from-[#064E3B] via-[#065F46] to-[#047857] text-white px-6 pt-7 pb-6 text-center">
             <div className="inline-flex p-1.5 rounded-2xl bg-white/10 ring-1 ring-white/20 mb-3">
               <BrandLogo logoDataUrl={null} size="lg" />
@@ -38,7 +37,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               Santri Ngaji — Sekolah Terpadu
             </h1>
             <p className="mt-1 text-xs text-emerald-100/90 leading-relaxed">
-              Al-Qur&apos;an Naskh Utsmani · Jadwal &amp; Alarm Suara · Capaian Hafalan · Ekspor PDF &amp; Excel Resmi
+              Al-Qur&apos;an Naskh Utsmani · Jadwal &amp; Alarm Suara · Capaian Hafalan · Ekspor PDF
+              &amp; Excel Resmi
             </p>
           </div>
 
@@ -47,8 +47,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               <div className="flex items-start gap-2.5 text-xs text-slate-600">
                 <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                 <span>
-                  <strong className="text-slate-900">1 Akun = 1 Ruang Data Guru:</strong> Guru baru
-                  otomatis terdaftar saat pertama kali masuk dengan Google.
+                  <strong className="text-slate-900">1 Akun = 1 Ruang Data Tahfidz:</strong> Akun
+                  baru otomatis terdaftar saat masuk pertama kali dengan Google.
                 </span>
               </div>
               <div className="flex items-start gap-2.5 text-xs text-slate-600">
@@ -58,15 +58,15 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 </div>
                 <span>
                   <strong className="text-slate-900">Buka di Perangkat Manapun:</strong> Masuk di
-                  HP, Tablet, atau Laptop dengan email Google yang sama untuk mengakses data yang
-                  sama secara otomatis.
+                  HP, Tablet, atau Laptop dengan email Google yang sama untuk mengakses capaian
+                  hafalan &amp; penanda mushaf yang sama.
                 </span>
               </div>
               <div className="flex items-start gap-2.5 text-xs text-slate-600">
                 <Lock className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                 <span>
-                  <strong className="text-slate-900">Terisolasi &amp; Tetap Jalan Offline:</strong>{' '}
-                  Data guru tidak tercampur dengan guru lain dan tetap dapat diisi tanpa sinyal.
+                  <strong className="text-slate-900">Tetap Jalan Offline:</strong> Mushaf Utsmani
+                  dan pencatatan hafalan tetap bisa digunakan penuh tanpa koneksi internet.
                 </span>
               </div>
             </div>
@@ -137,8 +137,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             <div className="rounded-xl bg-emerald-50/70 border border-emerald-200/70 px-3.5 py-2.5 flex items-start gap-2.5 text-[11px] text-emerald-900 leading-relaxed">
               <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
               <span>
-                Jika sebelumnya Anda sudah memiliki data di perangkat ini, saat mendaftar Google
-                pertama kali data lokal dapat langsung tersimpan ke akun Google Anda.
+                Data mengaji lokal di perangkat ini dapat otomatis tersinkron ke akun Google Anda saat
+                masuk untuk pertama kali.
               </span>
             </div>
           </div>
@@ -146,7 +146,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
         <div className="flex items-center justify-center gap-3 text-[11px] text-slate-400">
           <span className="inline-flex items-center gap-1">
-            <Cloud className="w-3.5 h-3.5" /> Sinkronisasi Cloud Guru
+            <Cloud className="w-3.5 h-3.5" /> Sinkronisasi Cloud Tahfidz
           </span>
           <span>·</span>
           <span className="inline-flex items-center gap-1">

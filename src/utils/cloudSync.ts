@@ -26,16 +26,12 @@ export const MODULE_KEYS = [
   'classes_students',
   'schedules_attendance',
   'grades_remedial',
-  'journals_labu',
-  'curriculum_bank',
-  'kaldik_counseling',
-  'archives_supervision',
 ] as const;
 
 export type ModuleKey = (typeof MODULE_KEYS)[number];
 
 const MAX_MODULE_BYTES = 720_000;
-const PENDING_CLOUD_PREFIX = 'agti_pending_cloud_uid_';
+const PENDING_CLOUD_PREFIX = 'santri_ngaji_pending_cloud_uid_';
 
 export type CloudSyncState = 'idle' | 'syncing' | 'synced' | 'offline' | 'error';
 
@@ -60,10 +56,6 @@ export function setPendingCloudSync(uid: string, pending: boolean): void {
   }
 }
 
-/**
- * Recursively strips `undefined` values from objects/arrays so Firestore never throws
- * on unsupported `undefined` properties.
- */
 export function sanitizeFirestoreValue<T>(value: T): T {
   if (Array.isArray(value)) {
     return value
@@ -116,7 +108,6 @@ function fitModulePayloadWithinLimit(rawData: Record<string, unknown>): Record<s
     return sanitized;
   }
 
-  // Progressively trim large base64 attachments (keep small photos intact where possible)
   const thresholds = [150_000, 40_000, 1_000];
   let current = sanitized;
   for (const threshold of thresholds) {
@@ -129,11 +120,6 @@ function fitModulePayloadWithinLimit(rawData: Record<string, unknown>): Record<s
 }
 
 export function extractModulesFromDb(db: AppDatabase): Record<ModuleKey, Record<string, unknown>> {
-  const safeSyncConfig = {
-    ...db.syncConfig,
-    githubToken: '',
-  };
-
   return {
     profile_config: fitModulePayloadWithinLimit({
       schemaVersion: db.schemaVersion,
@@ -141,48 +127,18 @@ export function extractModulesFromDb(db: AppDatabase): Record<ModuleKey, Record<
       lastBackupAt: db.lastBackupAt,
       profile: db.profile,
       branding: db.branding,
-      syncConfig: safeSyncConfig,
-      announcements: db.announcements,
-      versionHistory: db.versionHistory,
-      dynamicGuideChapters: db.dynamicGuideChapters || [],
     }),
     classes_students: fitModulePayloadWithinLimit({
       classes: db.classes,
       students: db.students,
-      extracurriculars: db.extracurriculars,
-      reminders: db.reminders,
     }),
     schedules_attendance: fitModulePayloadWithinLimit({
       schedules: db.schedules,
-      attendances: db.attendances,
     }),
     grades_remedial: fitModulePayloadWithinLimit({
-      gradeSheets: db.gradeSheets,
-      remedialRecords: db.remedialRecords || [],
       hafalanRecords: db.hafalanRecords || [],
       quranBookmark: db.quranBookmark || null,
       quranBookmarks: db.quranBookmarks || [],
-    }),
-    journals_labu: fitModulePayloadWithinLimit({
-      journals: db.journals,
-      journalReportMeta: db.journalReportMeta,
-      journalSettings: db.journalSettings,
-      labuEntries: db.labuEntries || [],
-      labuMonthlyExtras: db.labuMonthlyExtras || {},
-      labuSettings: db.labuSettings,
-      nonClassTypes: db.nonClassTypes,
-    }),
-    curriculum_bank: fitModulePayloadWithinLimit({
-      perangkatAjar: db.perangkatAjar || [],
-      questionBank: db.questionBank || [],
-    }),
-    kaldik_counseling: fitModulePayloadWithinLimit({
-      academicCalendar: db.academicCalendar || [],
-      counselingRecords: db.counselingRecords || [],
-    }),
-    archives_supervision: fitModulePayloadWithinLimit({
-      teacherArchives: db.teacherArchives || [],
-      supervisionNotes: db.supervisionNotes || {},
     }),
   };
 }
@@ -190,7 +146,7 @@ export function extractModulesFromDb(db: AppDatabase): Record<ModuleKey, Record<
 export function applyModulesToDb(
   baseDb: Partial<AppDatabase>,
   moduleDocs: Partial<Record<ModuleKey, Record<string, unknown>>>,
-  localFallbackDb?: AppDatabase | null
+  localFallbackDb?: Partial<AppDatabase> | null
 ): AppDatabase {
   const merged: Partial<AppDatabase> = {
     ...baseDb,
@@ -203,14 +159,7 @@ export function applyModulesToDb(
     }
   }
 
-  // Preserve device-only GitHub PAT & any oversized media attachments that only live locally
   if (localFallbackDb) {
-    if (localFallbackDb.syncConfig?.githubToken && merged.syncConfig) {
-      merged.syncConfig = {
-        ...merged.syncConfig,
-        githubToken: localFallbackDb.syncConfig.githubToken,
-      };
-    }
     if (!merged.profile?.photoDataUrl && localFallbackDb.profile?.photoDataUrl && merged.profile) {
       merged.profile = {
         ...merged.profile,
@@ -223,37 +172,34 @@ export function applyModulesToDb(
         logoDataUrl: localFallbackDb.branding.logoDataUrl,
       };
     }
-    if (
-      !merged.branding?.thumbnailDataUrl &&
-      localFallbackDb.branding?.thumbnailDataUrl &&
-      merged.branding
-    ) {
-      merged.branding = {
-        ...merged.branding,
-        thumbnailDataUrl: localFallbackDb.branding.thumbnailDataUrl,
-      };
-    }
   }
 
   return normalizeAndReconcileDatabase(merged).database;
 }
 
 function deriveWorkspaceMeta(user: User, db: AppDatabase, syncRevision: number) {
-  const displayName = (db.profile.fullName || user.displayName || user.email || 'Guru Trubus')
+  const displayName = (db.profile.fullName || user.displayName || user.email || 'Pembimbing Santri')
     .trim()
     .slice(0, 160);
-  const nickName = (db.profile.nickName || user.displayName || displayName.split(' ')[0] || 'Ustadz/ah')
+  const nickName = (
+    db.profile.nickName ||
+    user.displayName ||
+    displayName.split(' ')[0] ||
+    'Ustadz/ah'
+  )
     .trim()
     .slice(0, 80);
-  const schoolName = (db.profile.schoolName || 'Pesantren Trubus Iman').trim().slice(0, 160);
-  const appVersion = (db.installedAppVersion || '2.2.0').trim().slice(0, 32);
+  const schoolName = (db.profile.schoolName || 'Sekolah Terpadu Pesantren Trubus Iman')
+    .trim()
+    .slice(0, 160);
+  const appVersion = (db.installedAppVersion || '2.4.0').trim().slice(0, 32);
   const rawPhoto = user.photoURL && /^https?:\/\//i.test(user.photoURL) ? user.photoURL.trim() : '';
 
   const payload: Record<string, unknown> = {
     uid: user.uid,
-    displayName: displayName || 'Guru Trubus',
-    nickName: nickName || 'Guru',
-    schoolName: schoolName || 'Pesantren Trubus Iman',
+    displayName: displayName || 'Pembimbing Santri',
+    nickName: nickName || 'Ustadz/ah',
+    schoolName: schoolName || 'Sekolah Terpadu Pesantren Trubus Iman',
     appVersion,
     syncRevision: Math.max(0, Math.floor(syncRevision)),
   };
@@ -266,16 +212,14 @@ function deriveWorkspaceMeta(user: User, db: AppDatabase, syncRevision: number) 
 }
 
 function derivePrivateAccountMeta(user: User, db: AppDatabase) {
-  const email = (user.email || 'guru@trubusiman.sch.id').trim().slice(0, 200);
-  const fullName = (db.profile.fullName || user.displayName || email)
-    .trim()
-    .slice(0, 160);
+  const email = (user.email || 'santringaji@trubusiman.sch.id').trim().slice(0, 200);
+  const fullName = (db.profile.fullName || user.displayName || email).trim().slice(0, 160);
   const nipNiy = (db.profile.nipNiy || '').trim().slice(0, 64);
 
   const payload: Record<string, unknown> = {
     uid: user.uid,
     email,
-    fullName: fullName || 'Guru Trubus Iman',
+    fullName: fullName || 'Pembimbing Santri',
   };
 
   if (nipNiy) {
@@ -355,15 +299,17 @@ async function ensureWorkspaceAndPrivateDocs(
 
 function buildPersonalizedDatabaseForNewTeacher(
   user: User,
-  legacyDb: AppDatabase | null
+  legacyDb: Partial<AppDatabase> | null
 ): AppDatabase {
   const base = legacyDb ? normalizeAndReconcileDatabase(legacyDb).database : createInitialDatabase();
   const googleName = (user.displayName || '').trim();
   const defaultFullName = 'Miftahur Rosyidin, S.Sy, S.H.I';
 
-  // If signing up fresh (no legacy device edits) or name is still default template, adapt to Google user
   const shouldAdaptName =
-    !legacyDb || (base.profile.fullName === defaultFullName && googleName && !googleName.toLowerCase().includes('miftah'));
+    !legacyDb ||
+    (base.profile.fullName === defaultFullName &&
+      googleName &&
+      !googleName.toLowerCase().includes('miftah'));
 
   if (!shouldAdaptName) {
     return base;
@@ -378,13 +324,6 @@ function buildPersonalizedDatabaseForNewTeacher(
       nickName: firstName || base.profile.nickName,
       nipNiy: !legacyDb ? '' : base.profile.nipNiy,
     },
-    journalReportMeta: base.journalReportMeta
-      ? {
-          ...base.journalReportMeta,
-          namaGuru: googleName || base.journalReportMeta.namaGuru,
-          pegIdGuru: !legacyDb ? '' : base.journalReportMeta.pegIdGuru,
-        }
-      : base.journalReportMeta,
   };
 }
 
@@ -440,7 +379,6 @@ export async function loadOrRegisterTeacherWorkspace(user: User): Promise<{
   const uidScopedLocal = await readRawDatabaseForScope(uid);
   const legacyDeviceLocal = uidScopedLocal ? null : await readRawDatabaseForScope(undefined);
 
-  // Returning teacher with an existing cloud workspace
   if (workspaceSnap.exists()) {
     const wsData = workspaceSnap.data();
     const remoteRevision = typeof wsData.syncRevision === 'number' ? wsData.syncRevision : 1;
@@ -448,7 +386,6 @@ export async function loadOrRegisterTeacherWorkspace(user: User): Promise<{
     const hasRemoteModules = Object.keys(remoteModules).length > 0;
 
     if (hasRemoteModules) {
-      // If local device has unsynced edits made while offline, push them up instead of overwriting
       if (uidScopedLocal && hasPendingCloudSync(uid)) {
         const localNormalized = normalizeAndReconcileDatabase(uidScopedLocal);
         const nextRevision = remoteRevision + 1;
@@ -507,7 +444,6 @@ export async function loadOrRegisterTeacherWorkspace(user: User): Promise<{
         uidScopedLocal
       );
       await saveDatabase(mergedDb, uid);
-      // Keep Google email/photoURL metadata fresh in background
       void ensureWorkspaceAndPrivateDocs(
         user,
         mergedDb,
@@ -525,7 +461,6 @@ export async function loadOrRegisterTeacherWorkspace(user: User): Promise<{
     }
   }
 
-  // First-time Google registration (or workspace exists without modules yet)
   const seedRaw = uidScopedLocal || legacyDeviceLocal;
   const initialDb = buildPersonalizedDatabaseForNewTeacher(user, seedRaw);
   const initialRevision = 1;

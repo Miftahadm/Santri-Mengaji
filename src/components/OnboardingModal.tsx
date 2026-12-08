@@ -1,7 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bell, Camera, Check, Plus, ShieldCheck, Trash2, Upload, User, Volume2, X } from 'lucide-react';
+import {
+  Bell,
+  Camera,
+  Check,
+  Plus,
+  ShieldCheck,
+  Trash2,
+  Upload,
+  User,
+  Volume2,
+  X,
+} from 'lucide-react';
 import { ClassRoom, Gender, TeacherProfile } from '../types';
-import { DEFAULT_SUBJECTS } from '../data/defaultData';
+import { DEFAULT_QURAN_SUBJECTS } from '../data/defaultData';
 import { playAlarmChime, requestNotificationPermission, speakIndonesian } from '../utils/audioAlarm';
 
 async function readAndCompressProfileImage(file: File, maxDim = 480): Promise<string> {
@@ -43,24 +54,24 @@ interface OnboardingModalProps {
 }
 
 const LEVELS = [
-  'PAUD',
-  'TK A',
-  'TK B',
-  'Kelas 1',
-  'Kelas 2',
-  'Kelas 3',
-  'Kelas 4',
-  'Kelas 5',
-  'Kelas 6',
+  'Halaqah 1',
+  'Halaqah 2',
+  'Halaqah 3',
+  'Halaqah 4',
+  'Halaqah 5',
+  'Halaqah 6',
+  'Halaqah 7',
+  'Halaqah 8',
+  'Halaqah 9',
+  'Halaqah 10',
+  'Halaqah 11',
+  'Halaqah 12',
   'Kelas 7',
   'Kelas 8',
   'Kelas 9',
-  'Kelas 10',
-  'Kelas 11',
-  'Kelas 12',
 ];
 
-const ROMBELS = ['Tanpa rombel', 'A', 'B', 'C', 'D', 'E', 'F'];
+const ROMBELS = ['Tanpa rombel', 'A', 'B', 'C', 'D', 'Putra', 'Putri'];
 
 export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   open,
@@ -82,7 +93,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   const photoInputRef = useRef<HTMLInputElement | null>(null);
 
   const [classList, setClassList] = useState<ClassRoom[]>(classes);
-  const [selectedLevel, setSelectedLevel] = useState<string>('Kelas 7');
+  const [selectedLevel, setSelectedLevel] = useState<string>('Halaqah 7');
   const [customRombel, setCustomRombel] = useState('');
   const [notifStatus, setNotifStatus] = useState<'default' | 'granted' | 'denied'>(
     typeof Notification !== 'undefined' ? Notification.permission : profile.notificationPermission
@@ -117,10 +128,12 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     const cleanRombel = rombel === 'Tanpa rombel' ? '' : rombel;
     const exists = classList.find((c) => c.level === level && c.rombel === cleanRombel);
     if (exists) {
-      if (classList.length <= 1) return; // keep at least 1 class
+      if (classList.length <= 1) return;
       setClassList((prev) => prev.filter((c) => c.id !== exists.id));
     } else {
-      const displayName = cleanRombel ? `${level}${cleanRombel.length === 1 ? '' : ' '}${cleanRombel}` : level;
+      const displayName = cleanRombel
+        ? `${level}${cleanRombel.length === 1 ? '' : ' '}${cleanRombel}`
+        : level;
       setClassList((prev) => [
         ...prev,
         {
@@ -128,7 +141,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           level,
           rombel: cleanRombel,
           name: displayName,
-          subjects: DEFAULT_SUBJECTS.slice(0, 4),
+          subjects: [...DEFAULT_QURAN_SUBJECTS],
         },
       ]);
     }
@@ -152,8 +165,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     playAlarmChime(0.9);
     window.setTimeout(() => {
       speakIndonesian(
-        `${nickName || fullName || 'Ustadz'}, lima menit lagi waktunya mengajar ${
-          classList[0]?.name || 'Kelas 7A'
+        `${nickName || fullName || 'Ustadz'}, lima menit lagi waktunya mengaji Al-Qur'an bersama ${
+          classList[0]?.name || 'Halaqah 7A'
         }.`,
         0.9,
         1.0
@@ -174,7 +187,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       const dataUrl = await readAndCompressProfileImage(file, 480);
       setPhotoDataUrl(dataUrl);
     } catch {
-      setPhotoError('Gagal memuat gambar data diri guru.');
+      setPhotoError('Gagal memuat foto profil.');
     }
     e.target.value = '';
   };
@@ -186,7 +199,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       nickName: nickName.trim() || fullName.trim() || profile.nickName,
       gender,
       nipNiy: nipNiy.trim(),
-      schoolName: schoolName.trim() || 'Pesantren Trubus Iman',
+      schoolName: schoolName.trim() || 'Sekolah Terpadu Pesantren Trubus Iman',
       academicYear: academicYear.trim() || '2026/2027',
       semester,
       photoDataUrl: photoDataUrl || null,
@@ -202,15 +215,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       <div className="w-full max-w-xl rounded-3xl bg-white border border-slate-200 shadow-2xl overflow-hidden my-auto">
         <div className="flex items-center justify-between px-6 py-4 bg-emerald-900 text-white">
           <div>
-            <p className="text-xs text-emerald-200">
-              Langkah {step} dari 3
-            </p>
+            <p className="text-xs text-emerald-200">Langkah {step} dari 3</p>
             <h2 className="text-lg font-semibold">
               {step === 1
-                ? 'Biodata Guru & Lembaga'
+                ? 'Biodata Pembimbing & Sekolah Terpadu'
                 : step === 2
-                  ? 'Pilih Kelas & Rombel Diampu'
-                  : 'Pengaturan Alarm & Suara Pengingat'}
+                  ? 'Pilih Halaqah & Kelas Mengaji'
+                  : 'Pengaturan Alarm Mengaji & Suara'}
             </h2>
           </div>
           <button
@@ -226,30 +237,30 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
         <div className="p-6 max-h-[72vh] overflow-y-auto space-y-5">
           {step === 1 && (
             <>
-              {/* Input Gambar / Foto Data Diri Guru */}
               <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4">
                 <label className="block text-xs font-semibold text-slate-700 mb-2.5">
-                  Gambar / Foto Data Diri Guru
+                  Foto Profil Pembimbing / Musyrif Tahfidz
                 </label>
                 <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                   <div className="relative w-20 h-20 rounded-2xl border-2 border-emerald-700/25 bg-white overflow-hidden flex items-center justify-center shrink-0 shadow-xs">
                     {photoDataUrl ? (
                       <img
                         src={photoDataUrl}
-                        alt={fullName || 'Foto Data Diri Guru'}
+                        alt={fullName || 'Foto Profil'}
                         className="w-full h-full object-cover"
                       />
                     ) : (
                       <div className="flex flex-col items-center justify-center text-emerald-800/70">
                         <User className="w-8 h-8" />
-                        <span className="text-[10px] font-semibold mt-0.5">Foto Guru</span>
+                        <span className="text-[10px] font-semibold mt-0.5">Foto</span>
                       </div>
                     )}
                   </div>
 
                   <div className="flex-1 space-y-2">
                     <p className="text-xs text-slate-500 leading-relaxed">
-                      Unggah foto atau gambar data diri guru (JPG, PNG, WEBP). Tersimpan otomatis di perangkat untuk profil &amp; identitas guru.
+                      Unggah foto profil (JPG, PNG, WEBP). Tersimpan otomatis di perangkat untuk
+                      identitas pembimbing atau murid.
                     </p>
                     <input
                       ref={photoInputRef}
@@ -267,12 +278,12 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                         {photoDataUrl ? (
                           <>
                             <Camera className="w-3.5 h-3.5" />
-                            Ganti Gambar
+                            Ganti Foto
                           </>
                         ) : (
                           <>
                             <Upload className="w-3.5 h-3.5" />
-                            Pilih Gambar Guru
+                            Pilih Foto
                           </>
                         )}
                       </button>
@@ -296,7 +307,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1.5">
-                  Nama Lengkap Guru (termasuk gelar)
+                  Nama Lengkap Musyrif / Pembimbing
                 </label>
                 <input
                   type="text"
@@ -309,13 +320,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1.5">
-                  Nama Panggilan (untuk sapaan & suara alarm)
+                  Nama Panggilan (untuk sapaan &amp; suara alarm mengaji)
                 </label>
                 <input
                   type="text"
                   value={nickName}
                   onChange={(e) => setNickName(e.target.value)}
-                  placeholder="Contoh: Bu Sari / Ustadz Ahmad"
+                  placeholder="Contoh: Ustadz Miftah"
                   className="w-full min-h-[44px] rounded-xl border border-slate-200 px-3.5 text-sm focus:border-emerald-700 focus:outline-none"
                 />
               </div>
@@ -353,7 +364,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-slate-600 mb-1.5">
-                    NIP / NIY (opsional untuk tanda tangan)
+                    NIY / ID Pembimbing (opsional)
                   </label>
                   <input
                     type="text"
@@ -365,13 +376,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-600 mb-1.5">
-                    Nama Sekolah / Unit
+                    Nama Sekolah Terpadu / Unit
                   </label>
                   <input
                     type="text"
                     value={schoolName}
                     onChange={(e) => setSchoolName(e.target.value)}
-                    placeholder="Pesantren Trubus Iman"
+                    placeholder="Sekolah Terpadu Pesantren Trubus Iman"
                     className="w-full min-h-[44px] rounded-xl border border-slate-200 px-3.5 text-sm focus:border-emerald-700 focus:outline-none"
                   />
                 </div>
@@ -419,7 +430,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             <>
               <div>
                 <p className="text-xs font-medium text-slate-600 mb-2">
-                  Pilih Jenjang / Tingkat Kelas (PAUD s.d. Kelas 12)
+                  Pilih Jenjang / Kelompok Halaqah Mengaji
                 </p>
                 <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                   {LEVELS.map((lvl) => {
@@ -448,7 +459,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
               <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-3">
                 <p className="text-xs font-semibold text-slate-700">
-                  Rombel untuk {selectedLevel}
+                  Rombel / Kelompok untuk {selectedLevel}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {ROMBELS.map((r) => {
@@ -476,7 +487,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     type="text"
                     value={customRombel}
                     onChange={(e) => setCustomRombel(e.target.value)}
-                    placeholder="Rombel lain (mis. IPA 1, Putra, Putri)"
+                    placeholder="Kelompok lain (mis. Tahfidz Pagi, Juz 30)"
                     className="flex-1 min-h-[42px] rounded-xl border border-slate-200 bg-white px-3 text-sm focus:border-emerald-700 focus:outline-none"
                   />
                   <button
@@ -492,7 +503,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
               <div>
                 <p className="text-xs font-medium text-slate-600 mb-2">
-                  Kelas Dipilih ({classList.length})
+                  Halaqah / Kelas Aktif ({classList.length})
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {classList.map((cls) => (
@@ -526,9 +537,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     <Bell className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-semibold text-slate-900">Notifikasi Jadwal</h4>
+                    <h4 className="text-sm font-semibold text-slate-900">Notifikasi Jadwal Mengaji</h4>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Supaya pengingat kelas muncul tepat pada menitnya.
+                      Supaya pengingat halaqah muncul tepat pada waktunya.
                     </p>
                   </div>
                 </div>
@@ -555,7 +566,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                       Suara Bahasa Indonesia (TTS)
                     </h4>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Alarm akan menyapa: “{nickName || 'Bu Sari'}, lima menit lagi waktunya mengajar...”
+                      Alarm akan menyapa: “{nickName || 'Ustadz Miftah'}, lima menit lagi waktunya
+                      mengaji Al-Qur&apos;an...”
                     </p>
                   </div>
                 </div>
@@ -571,7 +583,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200/80 p-4 flex items-start gap-3">
                 <ShieldCheck className="w-5 h-5 text-emerald-800 shrink-0 mt-0.5" />
                 <p className="text-xs text-emerald-950 leading-relaxed">
-                  <strong>Data Tersimpan di Perangkat Anda:</strong> Seluruh data administrasi guru tersimpan langsung secara offline di HP/komputer ini. Buat cadangan rutin lewat menu <em>Cadangan &amp; Pulihkan</em> agar aman saat ganti perangkat.
+                  <strong>Data Tersimpan Offline di Perangkat:</strong> Seluruh mushaf Utsmani,
+                  jadwal halaqah, dan capaian hafalan santri tersimpan aman di perangkat Anda dan
+                  dapat dicadangkan kapan saja.
                 </p>
               </div>
             </div>

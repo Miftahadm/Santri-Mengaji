@@ -2,29 +2,25 @@ import React, { useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
-  Clock,
-  CloudUpload,
   Download,
+  FileText,
   HardDrive,
-  KeyRound,
-  RefreshCw,
+  Image as ImageIcon,
   RotateCcw,
   ShieldCheck,
-  Smartphone,
+  Trash2,
   Upload,
 } from 'lucide-react';
 import { AppDatabase } from '../types';
 import { createInitialDatabase } from '../data/defaultData';
 import { downloadBackupFile, parseBackupFile } from '../utils/storage';
-import { downloadCentralSyncJson, pushDatabaseToGitHub } from '../utils/githubSync';
+import { BrandLogo } from '../components/BrandLogo';
 
 interface BackupPageProps {
   db: AppDatabase;
   onMarkBackedUp: () => void;
   onRestoreDatabase: (restored: AppDatabase) => void;
   onUpdateDatabase?: (updater: (prev: AppDatabase) => AppDatabase) => void;
-  onSyncNow?: () => void;
-  isSyncing?: boolean;
 }
 
 export const BackupPage: React.FC<BackupPageProps> = ({
@@ -32,30 +28,25 @@ export const BackupPage: React.FC<BackupPageProps> = ({
   onMarkBackedUp,
   onRestoreDatabase,
   onUpdateDatabase,
-  onSyncNow,
-  isSyncing = false,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
   const [statusMessage, setStatusMessage] = useState<{
     type: 'success' | 'error';
     text: string;
   } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
-  const [repoOwner, setRepoOwner] = useState(db.syncConfig.repoOwner || '');
-  const [repoName, setRepoName] = useState(db.syncConfig.repoName || '');
-  const [branch, setBranch] = useState(db.syncConfig.branch || 'main');
-  const [manifestPath, setManifestPath] = useState(
-    db.syncConfig.manifestPath || 'public/sync/central-data.json'
-  );
-  const [githubToken, setGithubToken] = useState(db.syncConfig.githubToken || '');
-  const [isPushing, setIsPushing] = useState(false);
-
-  const autoIntervalDays = db.syncConfig.autoBackupIntervalDays || 7;
-  const daysSinceBackup = db.lastBackupAt
-    ? Math.floor((Date.now() - new Date(db.lastBackupAt).getTime()) / (1000 * 60 * 60 * 24))
-    : null;
-  const isBackupOverdue = daysSinceBackup === null || daysSinceBackup >= autoIntervalDays;
+  // Kop Surat & Branding state
+  const [foundationName, setFoundationName] = useState(db.branding.foundationName);
+  const [institutionName, setInstitutionName] = useState(db.branding.institutionName);
+  const [address, setAddress] = useState(db.branding.address);
+  const [contactInfo, setContactInfo] = useState(db.branding.contactInfo);
+  const [city, setCity] = useState(db.branding.city);
+  const [principalTitle, setPrincipalTitle] = useState(db.branding.principalTitle);
+  const [principalName, setPrincipalName] = useState(db.branding.principalName);
+  const [principalNip, setPrincipalNip] = useState(db.branding.principalNip);
+  const [logoDataUrl, setLogoDataUrl] = useState<string | null>(db.branding.logoDataUrl);
 
   const handleDownloadBackup = () => {
     try {
@@ -63,7 +54,7 @@ export const BackupPage: React.FC<BackupPageProps> = ({
       onMarkBackedUp();
       setStatusMessage({
         type: 'success',
-        text: `File cadangan "${filename}" berhasil disimpan. Simpan di Google Drive atau kirim ke WhatsApp sendiri agar aman saat pindah perangkat (HP ↔ Laptop).`,
+        text: `File cadangan "${filename}" berhasil disimpan. Simpan di Google Drive atau perangkat lain agar data mengaji tetap aman.`,
       });
     } catch {
       setStatusMessage({
@@ -82,7 +73,7 @@ export const BackupPage: React.FC<BackupPageProps> = ({
       onRestoreDatabase(restored);
       setStatusMessage({
         type: 'success',
-        text: `Data dari "${file.name}" berhasil dipulihkan (${restored.students.length} santri, ${restored.journals.length} jurnal, ${restored.schedules.length} jadwal, ${(restored.questionBank || []).length} soal).`,
+        text: `Data dari "${file.name}" berhasil dipulihkan (${restored.students.length} santri, ${restored.hafalanRecords.length} catatan hafalan, ${restored.schedules.length} jadwal mengaji).`,
       });
     } catch (err) {
       setStatusMessage({
@@ -93,54 +84,47 @@ export const BackupPage: React.FC<BackupPageProps> = ({
     e.target.value = '';
   };
 
-  const handleSaveSyncConfig = () => {
+  const handleLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setStatusMessage({ type: 'error', text: 'Pilih file gambar logo (PNG/JPG/WEBP).' });
+      e.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setLogoDataUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleSaveKopSurat = (e: React.FormEvent) => {
+    e.preventDefault();
     if (!onUpdateDatabase) return;
     onUpdateDatabase((prev) => ({
       ...prev,
-      syncConfig: {
-        ...prev.syncConfig,
-        repoOwner: repoOwner.trim(),
-        repoName: repoName.trim(),
-        branch: branch.trim() || 'main',
-        manifestPath: manifestPath.trim() || 'public/sync/central-data.json',
-        githubToken: githubToken.trim(),
+      branding: {
+        ...prev.branding,
+        logoDataUrl,
+        foundationName: foundationName.trim() || prev.branding.foundationName,
+        institutionName: institutionName.trim() || prev.branding.institutionName,
+        address: address.trim(),
+        contactInfo: contactInfo.trim(),
+        city: city.trim() || 'Tanah Grogot',
+        principalTitle: principalTitle.trim() || prev.branding.principalTitle,
+        principalName: principalName.trim() || prev.branding.principalName,
+        principalNip: principalNip.trim(),
+        updatedAt: new Date().toISOString(),
       },
     }));
     setStatusMessage({
       type: 'success',
-      text: 'Konfigurasi Sinkronisasi 2 Arah GitHub berhasil disimpan di perangkat ini.',
+      text: 'Identitas Kop Surat & Logo Resmi untuk ekspor PDF/Excel berhasil disimpan.',
     });
-  };
-
-  const handlePushToGitHub = async () => {
-    setIsPushing(true);
-    setStatusMessage(null);
-    const updatedDb: AppDatabase = {
-      ...db,
-      syncConfig: {
-        ...db.syncConfig,
-        repoOwner: repoOwner.trim(),
-        repoName: repoName.trim(),
-        branch: branch.trim() || 'main',
-        manifestPath: manifestPath.trim() || 'public/sync/central-data.json',
-        githubToken: githubToken.trim(),
-      },
-    };
-    if (onUpdateDatabase) {
-      onUpdateDatabase(() => updatedDb);
-    }
-    try {
-      const res = await pushDatabaseToGitHub(updatedDb, githubToken.trim());
-      if (res.ok) {
-        onMarkBackedUp();
-      }
-      setStatusMessage({
-        type: res.ok ? 'success' : 'error',
-        text: res.message,
-      });
-    } finally {
-      setIsPushing(false);
-    }
   };
 
   const handleResetDemo = () => {
@@ -149,7 +133,7 @@ export const BackupPage: React.FC<BackupPageProps> = ({
     setConfirmReset(false);
     setStatusMessage({
       type: 'success',
-      text: 'Seluruh data di perangkat telah diatur ulang ke contoh awal Pesantren Trubus Iman.',
+      text: 'Seluruh data di perangkat telah diatur ulang ke contoh awal Santri Ngaji.',
     });
   };
 
@@ -157,68 +141,35 @@ export const BackupPage: React.FC<BackupPageProps> = ({
     <div className="space-y-5 max-w-3xl">
       <div>
         <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
-          Cadangan, Pulihkan &amp; Sinkronisasi 2 Arah Antar-Perangkat
+          Cadangan Data Offline &amp; Pengaturan Kop Surat
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-          Lindungi data lokal (IndexedDB) dengan pengingat auto-backup berkala &amp; sinkronisasi 2 arah HP ↔ Laptop
+          Cadangkan data hafalan &amp; penanda Al-Qur&apos;an secara lokal atau sesuaikan Kop Surat
+          ekspor PDF/Excel
         </p>
       </div>
 
-      {/* Auto-Backup Health & Reminder Banner */}
-      <div
-        className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-          isBackupOverdue
-            ? 'bg-amber-50 border-amber-300 text-amber-950'
-            : 'bg-emerald-50 border-emerald-200/80 text-emerald-950'
-        }`}
-      >
+      {/* Status Notice */}
+      <div className="rounded-2xl border bg-emerald-50 border-emerald-200/80 text-emerald-950 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-start gap-3">
-          {isBackupOverdue ? (
-            <Clock className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-          ) : (
-            <ShieldCheck className="w-5 h-5 text-emerald-800 shrink-0 mt-0.5" />
-          )}
+          <ShieldCheck className="w-5 h-5 text-emerald-800 shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-xs sm:text-sm font-bold">
-                {isBackupOverdue
-                  ? daysSinceBackup === null
-                    ? 'Pengingat Keamanan Data: Perangkat ini belum pernah dicadangkan!'
-                    : `Pengingat Auto-Backup: Sudah ${daysSinceBackup} hari sejak cadangan terakhir`
-                  : `Status Cadangan Aman (${daysSinceBackup === 0 ? 'Hari ini' : `${daysSinceBackup} hari lalu`})`}
-              </p>
-              {onUpdateDatabase && (
-                <select
-                  value={autoIntervalDays}
-                  onChange={(e) => {
-                    const days = Number(e.target.value) || 7;
-                    onUpdateDatabase((prev) => ({
-                      ...prev,
-                      syncConfig: {
-                        ...prev.syncConfig,
-                        autoBackupIntervalDays: days,
-                      },
-                    }));
-                  }}
-                  className="h-7 px-2 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold text-slate-800"
-                >
-                  <option value={3}>Ingatkan tiap 3 Hari</option>
-                  <option value={7}>Ingatkan tiap 7 Hari</option>
-                  <option value={14}>Ingatkan tiap 14 Hari</option>
-                  <option value={30}>Ingatkan tiap 30 Hari</option>
-                </select>
-              )}
-            </div>
-            <p className="text-xs leading-relaxed opacity-90">
-              Karena aplikasi bekerja 100% offline-first di memori perangkat, unduh file cadangan{' '}
-              <code>.agti.json</code> atau lakukan <strong>Push 2 Arah ke GitHub</strong> setiap selesai mengisi nilai/jurnal mingguan.
+            <p className="text-xs sm:text-sm font-bold">
+              {db.lastBackupAt
+                ? `Cadangan Terakhir: ${new Date(db.lastBackupAt).toLocaleString('id-ID')}`
+                : 'Belum pernah dicadangkan secara manual'}
+            </p>
+            <p className="text-xs leading-relaxed opacity-90 tabular-nums">
+              {db.classes.length} halaqah · {db.students.length} santri ·{' '}
+              {(db.hafalanRecords || []).length} setoran hafalan · {db.schedules.length} jadwal
+              mengaji.
             </p>
           </div>
         </div>
         <button
           type="button"
           onClick={handleDownloadBackup}
-          className="min-h-[38px] px-3.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 self-start sm:self-center"
+          className="min-h-[40px] px-4 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap self-start sm:self-center"
         >
           <Download className="w-3.5 h-3.5" />
           Cadangkan Sekarang
@@ -242,203 +193,223 @@ export const BackupPage: React.FC<BackupPageProps> = ({
         </div>
       )}
 
-      {/* Create Backup Card */}
-      <div className="rounded-2xl bg-white border border-slate-200/90 p-5 space-y-4">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-start gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-800 flex items-center justify-center shrink-0">
+      {/* Backup & Restore Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="rounded-2xl bg-white border border-slate-200/90 p-5 space-y-4 flex flex-col justify-between">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-800 flex items-center justify-center shrink-0">
               <HardDrive className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900">
-                1. Buat File Cadangan Lengkap (.agti.json)
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {db.lastBackupAt
-                  ? `Terakhir dicadangkan: ${new Date(db.lastBackupAt).toLocaleString('id-ID')}`
-                  : 'Belum pernah dicadangkan pada perangkat ini'}
-              </p>
-              <p className="text-xs text-slate-500 mt-1 tabular-nums">
-                Mencakup {db.classes.length} kelas · {db.students.length} santri · {db.schedules.length}{' '}
-                jadwal · {db.journals.length} jurnal · {(db.questionBank || []).length} bank soal ·{' '}
-                {(db.remedialRecords || []).length} remedial · {(db.teacherArchives || []).length} arsip SK
+              <h2 className="text-sm font-bold text-slate-900">1. Simpan File Cadangan</h2>
+              <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                Unduh file cadangan <code>.santringaji.json</code> ke penyimpanan HP atau laptop
+                Anda.
               </p>
             </div>
           </div>
+          <button
+            type="button"
+            onClick={handleDownloadBackup}
+            className="w-full min-h-[44px] rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+          >
+            <Download className="w-4 h-4" />
+            Unduh File Cadangan
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={handleDownloadBackup}
-          className="w-full min-h-[46px] rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
-        >
-          <Download className="w-4 h-4" />
-          Simpan File Cadangan (.agti.json) ke Perangkat
-        </button>
-      </div>
-
-      {/* Restore Backup Card */}
-      <div className="rounded-2xl bg-white border border-slate-200/90 p-5 space-y-4">
-        <div>
-          <h2 className="text-base font-bold text-slate-900">
-            2. Pulihkan / Pindah Data ke Perangkat Baru (HP ↔ Laptop)
-          </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Pilih file cadangan (<code>.agti.json</code> atau <code>central-data.json</code>) dari HP atau Laptop Anda untuk memulihkan seluruh data.
-          </p>
-        </div>
-
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".json,.agti.json"
-          onChange={handleRestoreFile}
-          className="hidden"
-        />
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          className="w-full min-h-[46px] rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
-        >
-          <Upload className="w-4 h-4" />
-          Pilih File Cadangan (.agti.json) untuk Dipulihkan
-        </button>
-      </div>
-
-      {/* 2-Way Multi-Device GitHub Sync Card (Push & Pull) */}
-      <div className="rounded-2xl bg-white border border-slate-200/90 p-5 space-y-4">
-        <div className="flex items-start gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-800 flex items-center justify-center shrink-0">
-            <Smartphone className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-bold text-slate-900">
-                3. Sinkronisasi 2 Arah Antar-Perangkat via GitHub (Push &amp; Pull)
-              </h2>
-              <span className="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-800 text-[10px] font-bold">
-                HP ↔ Laptop 2 Arah
-              </span>
+        <div className="rounded-2xl bg-white border border-slate-200/90 p-5 space-y-4 flex flex-col justify-between">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+              <Upload className="w-5 h-5" />
             </div>
-            <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-              Unggah (<strong>Push</strong>) seluruh data perangkat ini langsung ke repository GitHub Anda, lalu tarik (<strong>Pull / Mode Online</strong>) dari perangkat lain tanpa kehilangan data.
-            </p>
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">2. Pulihkan dari File</h2>
+              <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                Muat kembali data mengaji dari file <code>.santringaji.json</code> atau{' '}
+                <code>.json</code>.
+              </p>
+            </div>
           </div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,.santringaji.json,.agti.json"
+            onChange={handleRestoreFile}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+          >
+            <Upload className="w-4 h-4" />
+            Pilih File Cadangan
+          </button>
         </div>
+      </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-          <div>
-            <label className="block text-[11px] font-bold text-slate-700 mb-1">
-              GitHub Repo Owner (Username / Org)
-            </label>
-            <input
-              type="text"
-              value={repoOwner}
-              onChange={(e) => setRepoOwner(e.target.value)}
-              placeholder="Contoh: trubusiman-admin"
-              className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs"
-            />
+      {/* Kop Surat & Logo Resmi Form */}
+      {onUpdateDatabase && (
+        <form
+          onSubmit={handleSaveKopSurat}
+          className="rounded-2xl bg-white border border-slate-200/90 p-5 space-y-4"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-800 flex items-center justify-center shrink-0">
+              <FileText className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-slate-900">
+                3. Pengaturan Kop Surat &amp; Logo Ekspor Resmi
+              </h2>
+              <p className="text-xs text-slate-500">
+                Tampil otomatis di bagian atas dokumen PDF &amp; Excel Capaian Hafalan, Jadwal, dan
+                Data Santri.
+              </p>
+            </div>
           </div>
-          <div>
-            <label className="block text-[11px] font-bold text-slate-700 mb-1">
-              GitHub Repo Name
-            </label>
-            <input
-              type="text"
-              value={repoName}
-              onChange={(e) => setRepoName(e.target.value)}
-              placeholder="Contoh: adm-guru-trubus-iman"
-              className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs"
-            />
-          </div>
-          <div>
-            <label className="block text-[11px] font-bold text-slate-700 mb-1">Branch</label>
-            <input
-              type="text"
-              value={branch}
-              onChange={(e) => setBranch(e.target.value)}
-              placeholder="main"
-              className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs"
-            />
-          </div>
-          <div>
-            <label className="block text-[11px] font-bold text-slate-700 mb-1">
-              Path File Manifest JSON
-            </label>
-            <input
-              type="text"
-              value={manifestPath}
-              onChange={(e) => setManifestPath(e.target.value)}
-              placeholder="public/sync/central-data.json"
-              className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs"
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <label className="block text-[11px] font-bold text-slate-700 mb-1">
-              GitHub Personal Access Token (PAT - Tersimpan Lokal di Perangkat Ini Saja)
-            </label>
-            <div className="relative">
-              <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+
+          <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-4 flex flex-col sm:flex-row sm:items-center gap-4">
+            <BrandLogo logoDataUrl={logoDataUrl} size="lg" />
+            <div className="flex-1 space-y-2">
+              <p className="text-xs text-slate-600">
+                Logo Lembaga pada Kop Surat PDF (otomatis memakai logo Trubus Iman jika belum diubah).
+              </p>
               <input
-                type="password"
-                value={githubToken}
-                onChange={(e) => setGithubToken(e.target.value)}
-                placeholder="ghp_xxxxxxxxxxxxxxxxxxxx (Diperlukan untuk Push langsung ke GitHub)"
-                className="w-full h-10 pl-9 pr-3 rounded-xl border border-slate-200 text-xs font-mono"
+                ref={logoInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleLogoFileChange}
+                className="hidden"
+              />
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => logoInputRef.current?.click()}
+                  className="min-h-[38px] px-3 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                >
+                  <ImageIcon className="w-3.5 h-3.5" />
+                  Ganti Logo Kop Surat
+                </button>
+                {logoDataUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setLogoDataUrl(null)}
+                    className="min-h-[38px] px-3 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-xs font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Pakai Logo Default
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                Nama Yayasan (Kop Baris 1)
+              </label>
+              <input
+                type="text"
+                value={foundationName}
+                onChange={(e) => setFoundationName(e.target.value)}
+                className="w-full min-h-[42px] rounded-xl border border-slate-200 px-3 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                Nama Sekolah Terpadu (Kop Baris 2)
+              </label>
+              <input
+                type="text"
+                value={institutionName}
+                onChange={(e) => setInstitutionName(e.target.value)}
+                className="w-full min-h-[42px] rounded-xl border border-slate-200 px-3 text-xs"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                Alamat Lengkap
+              </label>
+              <input
+                type="text"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                className="w-full min-h-[42px] rounded-xl border border-slate-200 px-3 text-xs"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                Kontak / Website / Email
+              </label>
+              <input
+                type="text"
+                value={contactInfo}
+                onChange={(e) => setContactInfo(e.target.value)}
+                className="w-full min-h-[42px] rounded-xl border border-slate-200 px-3 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                Jabatan Pimpinan (Tanda Tangan)
+              </label>
+              <input
+                type="text"
+                value={principalTitle}
+                onChange={(e) => setPrincipalTitle(e.target.value)}
+                className="w-full min-h-[42px] rounded-xl border border-slate-200 px-3 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">Nama Pimpinan</label>
+              <input
+                type="text"
+                value={principalName}
+                onChange={(e) => setPrincipalName(e.target.value)}
+                className="w-full min-h-[42px] rounded-xl border border-slate-200 px-3 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                NIP / NIY Pimpinan
+              </label>
+              <input
+                type="text"
+                value={principalNip}
+                onChange={(e) => setPrincipalNip(e.target.value)}
+                className="w-full min-h-[42px] rounded-xl border border-slate-200 px-3 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                Kota Tanda Tangan
+              </label>
+              <input
+                type="text"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                className="w-full min-h-[42px] rounded-xl border border-slate-200 px-3 text-xs"
               />
             </div>
           </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          <button
-            type="button"
-            onClick={handlePushToGitHub}
-            disabled={isPushing}
-            className="min-h-[42px] px-4 rounded-xl bg-indigo-700 hover:bg-indigo-800 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5"
-          >
-            <CloudUpload className="w-4 h-4" />
-            {isPushing ? 'Mengunggah ke GitHub...' : 'Push Data Perangkat Ini ke GitHub'}
-          </button>
-
-          {onSyncNow && (
-            <button
-              type="button"
-              onClick={onSyncNow}
-              disabled={isSyncing}
-              className="min-h-[42px] px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-xs font-bold inline-flex items-center gap-1.5"
-            >
-              <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
-              {isSyncing ? 'Menarik Data...' : 'Pull / Tarik Data dari GitHub'}
-            </button>
-          )}
 
           <button
-            type="button"
-            onClick={() => downloadCentralSyncJson(db)}
-            className="min-h-[42px] px-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5"
+            type="submit"
+            className="min-h-[44px] px-5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold transition-colors"
           >
-            <Download className="w-3.5 h-3.5" />
-            Unduh central-data.json
+            Simpan Kop Surat &amp; Logo Resmi
           </button>
-
-          {onUpdateDatabase && (
-            <button
-              type="button"
-              onClick={handleSaveSyncConfig}
-              className="min-h-[42px] px-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold"
-            >
-              Simpan Konfigurasi
-            </button>
-          )}
-        </div>
-      </div>
+        </form>
+      )}
 
       {/* Reset Local Data */}
       <div className="rounded-2xl bg-white border border-slate-200/90 p-5 space-y-3">
         <h2 className="text-sm font-bold text-slate-900">Atur Ulang Data Perangkat</h2>
         <p className="text-xs text-slate-500">
-          Mengembalikan aplikasi ke data contoh awal Pesantren Trubus Iman. Pastikan Anda sudah menyimpan cadangan terlebih dahulu.
+          Mengembalikan aplikasi Santri Ngaji ke data contoh awal. Pastikan Anda sudah menyimpan
+          cadangan terlebih dahulu.
         </p>
         {!confirmReset ? (
           <button
@@ -456,7 +427,7 @@ export const BackupPage: React.FC<BackupPageProps> = ({
               onClick={handleResetDemo}
               className="min-h-[42px] px-4 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold"
             >
-              Ya, Reset Semua Data Sekarang
+              Ya, Reset Data Sekarang
             </button>
             <button
               type="button"

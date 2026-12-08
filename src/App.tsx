@@ -3,45 +3,26 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { registerSW } from 'virtual:pwa-register';
-import { AppMode, NavTab, ScheduleItem } from './types';
-import { createDefaultReportSettings, getTodayDayOfWeek } from './data/defaultData';
+import { NavTab, ScheduleItem } from './types';
+import { getTodayDayOfWeek } from './data/defaultData';
+import { SURAH_CATALOG } from './data/quranUthmaniData';
 import { useAppStore } from './hooks/useAppStore';
 import { useTeacherAuth } from './hooks/useTeacherAuth';
 import { buildAlarmSpeechText, sendBrowserNotification } from './utils/audioAlarm';
-import { runGitHubSync } from './utils/githubSync';
-import {
-  reconcileJournalsWithLabu,
-  reconcileLabuWithJournals,
-  refreshLabuCountsFromStudentsAndAttendance,
-} from './utils/labuUtils';
 import { AuthScreen } from './components/AuthScreen';
 import { Layout } from './components/Layout';
 import { AlarmModal } from './components/AlarmModal';
 import { OnboardingModal } from './components/OnboardingModal';
 import { DashboardPage } from './pages/DashboardPage';
-import { SchedulePage } from './pages/SchedulePage';
-import { StudentsPage } from './pages/StudentsPage';
-import { AttendancePage } from './pages/AttendancePage';
-import { GradesPage } from './pages/GradesPage';
-import { JournalPage } from './pages/JournalPage';
-import { LabuPage } from './pages/LabuPage';
-import { PerangkatAjarPage } from './pages/PerangkatAjarPage';
-import { AcademicCalendarPage } from './pages/AcademicCalendarPage';
-import { CounselingPage } from './pages/CounselingPage';
-import { ExtracurricularPage } from './pages/ExtracurricularPage';
-import { RemindersPage } from './pages/RemindersPage';
-import { ReportsPage } from './pages/ReportsPage';
-import { BackupPage } from './pages/BackupPage';
-import { AdminPanelPage } from './pages/AdminPanelPage';
-import { VersionHistoryPage } from './pages/VersionHistoryPage';
-import { MoreMenuPage } from './pages/MoreMenuPage';
-import { GuidePage } from './pages/GuidePage';
-import { QuestionBankPage } from './pages/QuestionBankPage';
-import { SupervisionArchivePage } from './pages/SupervisionArchivePage';
 import { QuranUthmaniPage } from './pages/QuranUthmaniPage';
 import { HafalanPage } from './pages/HafalanPage';
+import { SchedulePage } from './pages/SchedulePage';
+import { StudentsPage } from './pages/StudentsPage';
+import { ReportsPage } from './pages/ReportsPage';
+import { BackupPage } from './pages/BackupPage';
+import { MoreMenuPage } from './pages/MoreMenuPage';
 
 export default function App() {
   const {
@@ -58,7 +39,6 @@ export default function App() {
   const {
     db,
     loaded,
-    upgradedFrom,
     cloudSyncStatus,
     cloudSyncError,
     lastCloudSyncAt,
@@ -66,14 +46,12 @@ export default function App() {
     syncNowWithCloud,
     updateDb,
     replaceDb,
-    dismissUpgradeNotice,
     dismissNewAccountNotice,
   } = useAppStore({ authReady, user, offlineGuestMode });
+
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [activeAlarm, setActiveAlarm] = useState<ScheduleItem | null>(null);
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [swUpdateReady, setSwUpdateReady] = useState(false);
   const [hafalanDraftSurah, setHafalanDraftSurah] = useState<{
     surahNumber: number;
     ayahNumber: number;
@@ -82,56 +60,7 @@ export default function App() {
   const triggeredKeyRef = useRef<Set<string>>(new Set());
   const snoozeTimerRef = useRef<number | null>(null);
 
-  const handleSyncNow = useCallback(async () => {
-    setIsSyncing(true);
-    try {
-      const result = await runGitHubSync(db);
-      replaceDb(result.updatedDb);
-      if (result.swUpdateFound) {
-        setSwUpdateReady(true);
-      }
-    } finally {
-      setIsSyncing(false);
-    }
-  }, [db, replaceDb]);
-
-  const handleSelectMode = useCallback(
-    async (mode: AppMode) => {
-      if (mode === 'offline') {
-        updateDb((prev) => ({
-          ...prev,
-          syncConfig: {
-            ...prev.syncConfig,
-            mode: 'offline',
-            lastSyncMessage: 'Mode Offline aktif · Seluruh data disimpan & diproses langsung di perangkat.',
-          },
-        }));
-        return;
-      }
-
-      // Mode Online selected: switch mode and automatically synchronize with GitHub
-      setIsSyncing(true);
-      try {
-        const result = await runGitHubSync({
-          ...db,
-          syncConfig: {
-            ...db.syncConfig,
-            mode: 'online',
-            lastSyncStatus: 'syncing',
-          },
-        });
-        replaceDb(result.updatedDb);
-        if (result.swUpdateFound) {
-          setSwUpdateReady(true);
-        }
-      } finally {
-        setIsSyncing(false);
-      }
-    },
-    [db, replaceDb, updateDb]
-  );
-
-  // Register PWA Service Worker for full offline caching & automatic updates
+  // Register PWA Service Worker for offline caching
   useEffect(() => {
     try {
       registerSW({ immediate: true });
@@ -140,7 +69,7 @@ export default function App() {
     }
   }, []);
 
-  // Background real-time teaching schedule alarm watcher (checks every 15 seconds)
+  // Background real-time Mengaji schedule alarm watcher (checks every 15 seconds)
   useEffect(() => {
     if (!loaded || !db.profile.alarmSoundEnabled) return;
 
@@ -162,7 +91,7 @@ export default function App() {
           triggeredKeyRef.current.add(triggerKey);
           setActiveAlarm(item);
           sendBrowserNotification(
-            'Pengingat Jadwal · Santri Ngaji',
+            'Pengingat Jadwal Mengaji · Santri Ngaji',
             buildAlarmSpeechText(item, db.profile)
           );
           break;
@@ -174,7 +103,6 @@ export default function App() {
     return () => window.clearInterval(intervalId);
   }, [loaded, db.schedules, db.profile]);
 
-  // Clear pending snooze timers on unmount
   useEffect(() => {
     return () => {
       if (snoozeTimerRef.current) {
@@ -241,10 +169,6 @@ export default function App() {
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         onOpenProfileModal={() => setProfileModalOpen(true)}
-        onSelectMode={handleSelectMode}
-        isSyncing={isSyncing}
-        upgradedFrom={upgradedFrom}
-        onDismissUpgrade={dismissUpgradeNotice}
         authUser={user}
         offlineGuestMode={offlineGuestMode}
         cloudSyncStatus={cloudSyncStatus}
@@ -264,10 +188,6 @@ export default function App() {
             onNavigate={setActiveTab}
             onTriggerAlarmPreview={(sch) => setActiveAlarm(sch)}
             onOpenProfile={() => setProfileModalOpen(true)}
-            onSelectMode={handleSelectMode}
-            onSyncNow={handleSyncNow}
-            isSyncing={isSyncing}
-            swUpdateReady={swUpdateReady}
             authUser={user}
             offlineGuestMode={offlineGuestMode}
             cloudSyncStatus={cloudSyncStatus}
@@ -305,16 +225,14 @@ export default function App() {
             initialSurahNumber={hafalanDraftSurah?.surahNumber ?? null}
             initialAyahNumber={hafalanDraftSurah?.ayahNumber ?? null}
             onOpenSurahInQuran={(surahNumber) => {
+              const meta = SURAH_CATALOG.find((s) => s.number === surahNumber);
               updateDb((prev) => ({
                 ...prev,
                 quranBookmark: {
                   surahNumber,
-                  surahName:
-                    prev.quranBookmark?.surahNumber === surahNumber
-                      ? prev.quranBookmark.surahName
-                      : `Surah ${surahNumber}`,
+                  surahName: meta?.nameLatin || `Surah ${surahNumber}`,
                   ayahNumber: 1,
-                  juz: prev.quranBookmark?.juz || 30,
+                  juz: meta?.juzStart || prev.quranBookmark?.juz || 30,
                   updatedAt: new Date().toISOString(),
                 },
               }));
@@ -334,228 +252,7 @@ export default function App() {
         {activeTab === 'students' && (
           <StudentsPage
             db={db}
-            onUpdateStudents={(students) =>
-              updateDb((prev) => ({
-                ...prev,
-                students,
-                labuEntries: refreshLabuCountsFromStudentsAndAttendance({
-                  labuEntries: prev.labuEntries || [],
-                  classes: prev.classes,
-                  students,
-                  attendances: prev.attendances,
-                }),
-              }))
-            }
-          />
-        )}
-
-        {activeTab === 'attendance' && (
-          <AttendancePage
-            db={db}
-            onUpdateAttendances={(attendances) =>
-              updateDb((prev) => ({
-                ...prev,
-                attendances,
-                labuEntries: refreshLabuCountsFromStudentsAndAttendance({
-                  labuEntries: prev.labuEntries || [],
-                  classes: prev.classes,
-                  students: prev.students,
-                  attendances,
-                }),
-              }))
-            }
-            onOpenStudents={() => setActiveTab('students')}
-          />
-        )}
-
-        {activeTab === 'grades' && (
-          <GradesPage
-            db={db}
-            onUpdateGradeSheets={(gradeSheets) => updateDb((prev) => ({ ...prev, gradeSheets }))}
-            onUpdateRemedialRecords={(remedialRecords) =>
-              updateDb((prev) => ({ ...prev, remedialRecords }))
-            }
-          />
-        )}
-
-        {activeTab === 'journal' && (
-          <JournalPage
-            db={db}
-            onUpdateJournals={(journals) =>
-              updateDb((prev) => {
-                const synced = reconcileLabuWithJournals({
-                  journals,
-                  existingLabuEntries: prev.labuEntries || [],
-                  existingExtras: prev.labuMonthlyExtras || {},
-                  schedules: prev.schedules,
-                  classes: prev.classes,
-                  students: prev.students,
-                  attendances: prev.attendances,
-                  defaultAcademicYear: prev.profile.academicYear,
-                });
-                return {
-                  ...prev,
-                  journals,
-                  labuEntries: synced.labuEntries,
-                  labuMonthlyExtras: synced.labuMonthlyExtras,
-                };
-              })
-            }
-            onUpdateNonClassTypes={(nonClassTypes) =>
-              updateDb((prev) => ({ ...prev, nonClassTypes }))
-            }
-            onSaveImportedJournals={({
-              nextJournals,
-              nextClasses,
-              nextNonClassTypes,
-              nextMeta,
-            }) =>
-              updateDb((prev) => {
-                const synced = reconcileLabuWithJournals({
-                  journals: nextJournals,
-                  existingLabuEntries: prev.labuEntries || [],
-                  existingExtras: prev.labuMonthlyExtras || {},
-                  schedules: prev.schedules,
-                  classes: nextClasses,
-                  students: prev.students,
-                  attendances: prev.attendances,
-                  defaultAcademicYear: prev.profile.academicYear,
-                });
-                return {
-                  ...prev,
-                  journals: nextJournals,
-                  classes: nextClasses,
-                  nonClassTypes: nextNonClassTypes,
-                  journalReportMeta: nextMeta,
-                  labuEntries: synced.labuEntries,
-                  labuMonthlyExtras: synced.labuMonthlyExtras,
-                };
-              })
-            }
-            onUpdateReportMeta={(journalReportMeta) =>
-              updateDb((prev) => ({ ...prev, journalReportMeta }))
-            }
-            onUpdateJournalSettings={(journalSettings) =>
-              updateDb((prev) => ({ ...prev, journalSettings }))
-            }
-            onSyncJournalReminder={(reminder) =>
-              updateDb((prev) => {
-                const exists = prev.reminders.some((r) => r.id === reminder.id);
-                return {
-                  ...prev,
-                  reminders: exists
-                    ? prev.reminders.map((r) => (r.id === reminder.id ? reminder : r))
-                    : [reminder, ...prev.reminders],
-                };
-              })
-            }
-          />
-        )}
-
-        {activeTab === 'labu' && (
-          <LabuPage
-            db={db}
-            onUpdateLabuEntries={(labuEntries) =>
-              updateDb((prev) => ({
-                ...prev,
-                labuEntries,
-                journals: reconcileJournalsWithLabu({
-                  labuEntries,
-                  existingJournals: prev.journals,
-                }),
-              }))
-            }
-            onUpdateLabuExtra={(monthKey, nextExtra) =>
-              updateDb((prev) => ({
-                ...prev,
-                labuMonthlyExtras: {
-                  ...(prev.labuMonthlyExtras || {}),
-                  [monthKey]: nextExtra,
-                },
-              }))
-            }
-            onSaveImportedLabu={({
-              nextEntries,
-              nextExtras,
-              nextClasses,
-              nextMeta,
-              nextKopLines,
-            }) =>
-              updateDb((prev) => ({
-                ...prev,
-                labuEntries: nextEntries,
-                labuMonthlyExtras: nextExtras,
-                classes: nextClasses,
-                journals: reconcileJournalsWithLabu({
-                  labuEntries: nextEntries,
-                  existingJournals: prev.journals,
-                }),
-                journalReportMeta: nextMeta,
-                labuSettings: nextKopLines
-                  ? {
-                      ...(prev.labuSettings || createDefaultReportSettings('landscape')),
-                      kopLines: nextKopLines,
-                    }
-                  : prev.labuSettings,
-              }))
-            }
-            onApplyLabuTerusan={({ mergedEntries, mergedExtras }) =>
-              updateDb((prev) => ({
-                ...prev,
-                labuEntries: mergedEntries,
-                labuMonthlyExtras: mergedExtras,
-                journals: reconcileJournalsWithLabu({
-                  labuEntries: mergedEntries,
-                  existingJournals: prev.journals,
-                }),
-              }))
-            }
-            onUpdateReportMeta={(journalReportMeta) =>
-              updateDb((prev) => ({ ...prev, journalReportMeta }))
-            }
-            onUpdateLabuSettings={(labuSettings) =>
-              updateDb((prev) => ({ ...prev, labuSettings }))
-            }
-          />
-        )}
-
-        {activeTab === 'perangkat' && (
-          <PerangkatAjarPage db={db} onUpdate={updateDb} />
-        )}
-
-        {activeTab === 'banksoal' && (
-          <QuestionBankPage db={db} onUpdate={updateDb} />
-        )}
-
-        {activeTab === 'supervisi' && (
-          <SupervisionArchivePage
-            db={db}
-            onUpdate={updateDb}
-            onNavigate={setActiveTab}
-          />
-        )}
-
-        {activeTab === 'kalender' && (
-          <AcademicCalendarPage db={db} onUpdate={updateDb} />
-        )}
-
-        {activeTab === 'konseling' && (
-          <CounselingPage db={db} onUpdate={updateDb} />
-        )}
-
-        {activeTab === 'extracurricular' && (
-          <ExtracurricularPage
-            db={db}
-            onUpdateExtracurriculars={(extracurriculars) =>
-              updateDb((prev) => ({ ...prev, extracurriculars }))
-            }
-          />
-        )}
-
-        {activeTab === 'reminders' && (
-          <RemindersPage
-            db={db}
-            onUpdateReminders={(reminders) => updateDb((prev) => ({ ...prev, reminders }))}
+            onUpdateStudents={(students) => updateDb((prev) => ({ ...prev, students }))}
           />
         )}
 
@@ -569,29 +266,6 @@ export default function App() {
             }
             onRestoreDatabase={replaceDb}
             onUpdateDatabase={updateDb}
-            onSyncNow={handleSyncNow}
-            isSyncing={isSyncing}
-          />
-        )}
-
-        {activeTab === 'admin' && (
-          <AdminPanelPage
-            db={db}
-            onUpdateDatabase={updateDb}
-            onSyncNow={handleSyncNow}
-            isSyncing={isSyncing}
-          />
-        )}
-
-        {activeTab === 'versions' && (
-          <VersionHistoryPage db={db} onOpenAdmin={() => setActiveTab('admin')} />
-        )}
-
-        {activeTab === 'guide' && (
-          <GuidePage
-            db={db}
-            onNavigate={setActiveTab}
-            onOpenProfile={() => setProfileModalOpen(true)}
           />
         )}
 
@@ -626,21 +300,6 @@ export default function App() {
             ...prev,
             profile,
             classes,
-            journalReportMeta: prev.journalReportMeta
-              ? {
-                  ...prev.journalReportMeta,
-                  namaGuru:
-                    prev.journalReportMeta.namaGuru === prev.profile.fullName ||
-                    !prev.journalReportMeta.namaGuru
-                      ? profile.fullName
-                      : prev.journalReportMeta.namaGuru,
-                  pegIdGuru:
-                    prev.journalReportMeta.pegIdGuru === prev.profile.nipNiy ||
-                    !prev.journalReportMeta.pegIdGuru
-                      ? profile.nipNiy
-                      : prev.journalReportMeta.pegIdGuru,
-                }
-              : prev.journalReportMeta,
           }))
         }
       />

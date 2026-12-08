@@ -1,10 +1,14 @@
 import React, { useState } from 'react';
-import { Bell, CheckCircle2, Copy, Edit3, Plus, RefreshCw, Trash2, Volume2, X } from 'lucide-react';
+import { Bell, Copy, Edit3, Plus, Trash2, Volume2, X } from 'lucide-react';
 import { AppDatabase, DayOfWeek, ScheduleItem, ScheduleType } from '../types';
-import { DAY_NAMES, DEFAULT_SUBJECTS, formatLocalDateISO, getTodayDayOfWeek, SHORT_DAY_NAMES } from '../data/defaultData';
+import {
+  DAY_NAMES,
+  DEFAULT_QURAN_SUBJECTS,
+  getTodayDayOfWeek,
+  SHORT_DAY_NAMES,
+} from '../data/defaultData';
 import { buildAlarmSpeechText, playAlarmChime, speakIndonesian } from '../utils/audioAlarm';
 import { exportScheduleOfficial } from '../utils/exportOfficial';
-import { isKaldikHolidayDate } from '../utils/kaldikPondok';
 import { ExportButtons } from '../components/ExportButtons';
 
 interface SchedulePageProps {
@@ -14,6 +18,13 @@ interface SchedulePageProps {
 }
 
 const DAYS: DayOfWeek[] = [1, 2, 3, 4, 5, 6, 7];
+
+const SCHEDULE_TYPE_LABELS: Record<ScheduleType, string> = {
+  mengaji: 'Mengaji',
+  murajaah: "Muraja'ah",
+  istirahat: 'Istirahat',
+  pulang: 'Selesai',
+};
 
 export const SchedulePage: React.FC<SchedulePageProps> = ({
   db,
@@ -25,12 +36,11 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
   const [copyModalOpen, setCopyModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  // Form state
-  const [type, setType] = useState<ScheduleType>('mengajar');
-  const [startTime, setStartTime] = useState('07:30');
-  const [endTime, setEndTime] = useState('08:50');
+  const [type, setType] = useState<ScheduleType>('mengaji');
+  const [startTime, setStartTime] = useState('05:30');
+  const [endTime, setEndTime] = useState('06:45');
   const [classId, setClassId] = useState(db.classes[0]?.id || '');
-  const [subject, setSubject] = useState('Matematika');
+  const [subject, setSubject] = useState(DEFAULT_QURAN_SUBJECTS[0]);
   const [alarmLeadMinutes, setAlarmLeadMinutes] = useState<0 | 5 | 10 | 15>(5);
   const [active, setActive] = useState(true);
   const [notes, setNotes] = useState('');
@@ -42,11 +52,11 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
 
   const openNewModal = () => {
     setEditingId(null);
-    setType('mengajar');
-    setStartTime('07:30');
-    setEndTime('08:50');
+    setType('mengaji');
+    setStartTime('05:30');
+    setEndTime('06:45');
     setClassId(db.classes[0]?.id || '');
-    setSubject(db.classes[0]?.subjects[0] || 'Matematika');
+    setSubject(DEFAULT_QURAN_SUBJECTS[0]);
     setAlarmLeadMinutes(5);
     setActive(true);
     setNotes('');
@@ -59,12 +69,14 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
     setStartTime(item.startTime);
     setEndTime(item.endTime);
     setClassId(item.classId || db.classes[0]?.id || '');
-    setSubject(item.subject || '');
+    setSubject(item.subject || DEFAULT_QURAN_SUBJECTS[0]);
     setAlarmLeadMinutes(item.alarmLeadMinutes);
     setActive(item.active);
     setNotes(item.notes || '');
     setModalOpen(true);
   };
+
+  const isSessionType = type === 'mengaji' || type === 'murajaah';
 
   const draftPreviewItem: ScheduleItem = {
     id: editingId || 'preview',
@@ -72,10 +84,11 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
     type,
     startTime,
     endTime,
-    classId: type === 'mengajar' ? classId : undefined,
-    className:
-      type === 'mengajar' ? db.classes.find((c) => c.id === classId)?.name || 'Kelas' : undefined,
-    subject: type === 'mengajar' ? subject : undefined,
+    classId: isSessionType ? classId : undefined,
+    className: isSessionType
+      ? db.classes.find((c) => c.id === classId)?.name || 'Halaqah'
+      : undefined,
+    subject: isSessionType ? subject : undefined,
     alarmLeadMinutes,
     active,
     notes,
@@ -90,9 +103,9 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
       type,
       startTime,
       endTime,
-      classId: type === 'mengajar' ? classId : undefined,
-      className: type === 'mengajar' ? cls?.name || 'Kelas' : undefined,
-      subject: type === 'mengajar' ? subject.trim() || 'Mata Pelajaran' : undefined,
+      classId: isSessionType ? classId : undefined,
+      className: isSessionType ? cls?.name || 'Halaqah' : undefined,
+      subject: isSessionType ? subject.trim() || DEFAULT_QURAN_SUBJECTS[0] : undefined,
       alarmLeadMinutes,
       active,
       notes: notes.trim() || undefined,
@@ -132,117 +145,20 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
     setCopyModalOpen(false);
   };
 
-  const [syncMessage, setSyncMessage] = useState<string | null>(null);
-
-  const handleSyncFromJournalAndLabu = () => {
-    const existing = [...db.schedules];
-    let addedCount = 0;
-
-    // 1. Extract recurring weekly KBM slots from db.journals (in_class)
-    for (const j of db.journals) {
-      if (j.category !== 'in_class' || !j.date) continue;
-      const parts = j.date.split('-').map(Number);
-      if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) continue;
-      const dow = getTodayDayOfWeek(new Date(parts[0], parts[1] - 1, parts[2]));
-      const st = j.startTime || '07:30';
-      const et = j.endTime || '08:50';
-      const clsName = j.className || 'Kelas';
-      const subj = j.subject || 'Mata Pelajaran';
-
-      const duplicate = existing.some(
-        (s) =>
-          s.dayOfWeek === dow &&
-          s.type === 'mengajar' &&
-          s.startTime === st &&
-          (s.className || '').toLowerCase() === clsName.toLowerCase()
-      );
-
-      if (!duplicate) {
-        const matchedCls =
-          db.classes.find((c) => c.id === j.classId) ||
-          db.classes.find((c) => c.name.toLowerCase() === clsName.toLowerCase());
-        existing.push({
-          id: `sch_jrn_${dow}_${st.replace(':', '')}_${existing.length + 1}`,
-          dayOfWeek: dow,
-          type: 'mengajar',
-          startTime: st,
-          endTime: et,
-          classId: matchedCls?.id || j.classId,
-          className: matchedCls?.name || clsName,
-          subject: subj,
-          alarmLeadMinutes: 5,
-          active: true,
-          notes: j.jamKe ? `Jam Ke-${j.jamKe} (Sinkron dari Jurnal)` : 'Sinkron dari Jurnal',
-        });
-        addedCount++;
-      }
-    }
-
-    // 2. Also extract any weekly slots from db.labuEntries not yet in schedules
-    for (const lb of db.labuEntries || []) {
-      const dow = lb.dayOfWeek;
-      const clsName = lb.className || 'Kelas';
-      const subj = lb.subject || 'Mata Pelajaran';
-      const duplicate = existing.some(
-        (s) =>
-          s.dayOfWeek === dow &&
-          s.type === 'mengajar' &&
-          (s.className || '').toLowerCase() === clsName.toLowerCase() &&
-          (s.subject || '').toLowerCase() === subj.toLowerCase()
-      );
-      if (!duplicate) {
-        const matchedCls =
-          db.classes.find((c) => c.id === lb.classId) ||
-          db.classes.find((c) => c.name.toLowerCase() === clsName.toLowerCase());
-        existing.push({
-          id: `sch_labu_${dow}_${existing.length + 1}`,
-          dayOfWeek: dow,
-          type: 'mengajar',
-          startTime: '07:30',
-          endTime: '08:50',
-          classId: matchedCls?.id || lb.classId,
-          className: matchedCls?.name || clsName,
-          subject: subj,
-          alarmLeadMinutes: 5,
-          active: true,
-          notes: `Jam Ke-${lb.jamKe || '1-2'} (Sinkron dari Labu)`,
-        });
-        addedCount++;
-      }
-    }
-
-    if (addedCount > 0) {
-      onUpdateSchedules(existing);
-      setSyncMessage(
-        `Berhasil menyinkronkan ${addedCount} sesi jadwal mengajar mingguan otomatis dari Jurnal Mengajar & Labu.`
-      );
-    } else {
-      setSyncMessage(
-        'Seluruh pola kegiatan mengajar di Jurnal Mengajar & Labu sudah tercatat di Jadwal Mingguan.'
-      );
-    }
-  };
-
   return (
     <div className="space-y-5">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Jadwal Mengajar</h1>
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
+            Jadwal Mengaji &amp; Alarm Suara
+          </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Alarm suara otomatis menyapa nama Anda sebelum jam masuk &amp; tersinkron 2 arah dengan Jurnal/Labu
+            Pengingat suara Bahasa Indonesia otomatis sebelum waktu halaqah tahfidz, muraja&apos;ah,
+            dan tilawah Utsmani
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={handleSyncFromJournalAndLabu}
-            className="min-h-[42px] px-3.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-950 text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-            title="Susun/lengkapi jadwal mingguan otomatis dari data Jurnal Mengajar & Labu"
-          >
-            <RefreshCw className="w-3.5 h-3.5 text-teal-800" />
-            Sinkron dari Jurnal &amp; Labu
-          </button>
           <ExportButtons
             compact
             onExportPDF={() =>
@@ -265,50 +181,13 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
           <button
             type="button"
             onClick={openNewModal}
-            className="min-h-[42px] px-4 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+            className="min-h-[42px] px-4 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
           >
             <Plus className="w-4 h-4" />
             Tambah Jadwal
           </button>
         </div>
       </div>
-
-      {syncMessage && (
-        <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs text-emerald-950 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
-            <span className="font-semibold">{syncMessage}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setSyncMessage(null)}
-            className="text-emerald-700 hover:text-emerald-950 font-bold"
-          >
-            Tutup
-          </button>
-        </div>
-      )}
-
-      {(() => {
-        const todayKaldik = isKaldikHolidayDate(db.academicCalendar, formatLocalDateISO());
-        if (todayKaldik.allEvents.length === 0) return null;
-        return (
-          <div
-            className={`rounded-2xl border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2 ${
-              todayKaldik.isHoliday
-                ? 'bg-rose-50 border-rose-200 text-rose-900'
-                : 'bg-emerald-50 border-emerald-200 text-emerald-950'
-            }`}
-          >
-            <div>
-              <span className="font-bold">
-                Rujukan Kaldik Pondok Hari Ini ({todayKaldik.isHoliday ? 'Hari Libur KBM' : 'Agenda Pondok'}):{' '}
-              </span>
-              <span>{todayKaldik.allEvents.map((e) => e.title).join(' · ')}</span>
-            </div>
-          </div>
-        );
-      })()}
 
       {/* Horizontal Day Selector */}
       <div className="rounded-2xl bg-white border border-slate-200/90 p-2 flex items-center gap-1.5 overflow-x-auto">
@@ -326,7 +205,11 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
                   : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
-              <p className={`text-[11px] font-medium ${isSelected ? 'text-emerald-100' : 'text-slate-400'}`}>
+              <p
+                className={`text-[11px] font-medium ${
+                  isSelected ? 'text-emerald-100' : 'text-slate-400'
+                }`}
+              >
                 {SHORT_DAY_NAMES[day]}
               </p>
               <p className="text-xs font-bold mt-0.5 tabular-nums">{count} sesi</p>
@@ -347,10 +230,10 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
               setCopyTargets([]);
               setCopyModalOpen(true);
             }}
-            className="min-h-[38px] px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 inline-flex items-center gap-1.5"
+            className="min-h-[38px] px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
             <Copy className="w-3.5 h-3.5" />
-            Salin jadwal {DAY_NAMES[selectedDay]} ke hari lain
+            Salin jadwal ke hari lain
           </button>
         )}
       </div>
@@ -359,13 +242,13 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
       {daySchedules.length === 0 ? (
         <div className="rounded-2xl bg-white border border-slate-200/90 p-10 text-center space-y-3">
           <p className="text-sm font-semibold text-slate-700">
-            Belum ada jadwal untuk hari {DAY_NAMES[selectedDay]}
+            Belum ada jadwal mengaji untuk hari {DAY_NAMES[selectedDay]}
           </p>
           <p className="text-xs text-slate-500 max-w-md mx-auto">
-            Ketuk tombol Tambah Jadwal atau tarik jadwal mingguan secara otomatis dari data Jurnal
-            Mengajar &amp; Labu yang sudah ada.
+            Tambahkan jadwal setoran hafalan, muraja&apos;ah, atau tilawah agar alarm suara otomatis
+            berbunyi pada waktunya.
           </p>
-          <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
+          <div className="pt-2">
             <button
               type="button"
               onClick={openNewModal}
@@ -374,14 +257,6 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
               <Plus className="w-4 h-4" />
               Tambah Jadwal {DAY_NAMES[selectedDay]}
             </button>
-            <button
-              type="button"
-              onClick={handleSyncFromJournalAndLabu}
-              className="min-h-[44px] px-4 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-950 text-xs font-bold inline-flex items-center gap-1.5"
-            >
-              <RefreshCw className="w-4 h-4 text-teal-800" />
-              Tarik Otomatis dari Jurnal &amp; Labu
-            </button>
           </div>
         </div>
       ) : (
@@ -389,6 +264,7 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
           {daySchedules.map((item) => {
             const isBreak = item.type === 'istirahat';
             const isHome = item.type === 'pulang';
+            const isSession = item.type === 'mengaji' || item.type === 'murajaah';
             return (
               <div
                 key={item.id}
@@ -402,19 +278,25 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
               >
                 <div className="flex items-start gap-4 min-w-0">
                   <div className="font-mono text-left shrink-0 min-w-[64px]">
-                    <p className="text-base font-bold text-slate-900 tabular-nums">{item.startTime}</p>
+                    <p className="text-base font-bold text-slate-900 tabular-nums">
+                      {item.startTime}
+                    </p>
                     <p className="text-xs text-slate-400 tabular-nums">{item.endTime}</p>
                   </div>
                   <div className="min-w-0">
                     <p className="text-base font-bold text-slate-900">
-                      {item.type === 'mengajar'
-                        ? `${item.className} · ${item.subject}`
+                      {isSession
+                        ? `${item.className || 'Halaqah'} · ${
+                            item.subject || SCHEDULE_TYPE_LABELS[item.type]
+                          }`
                         : item.type === 'istirahat'
                           ? 'Istirahat'
-                          : 'Waktu Pulang'}
+                          : "Selesai Mengaji Al-Qur'an"}
                     </p>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      {item.notes ? `${item.notes} · ` : ''}
+                      {SCHEDULE_TYPE_LABELS[item.type]}
+                      {item.notes ? ` · ${item.notes}` : ''}
+                      {' · '}
                       {item.alarmLeadMinutes === 0
                         ? 'Alarm tepat waktu'
                         : `Alarm ${item.alarmLeadMinutes} menit sebelumnya`}
@@ -426,7 +308,7 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
                   <button
                     type="button"
                     onClick={() => onTriggerAlarmPreview(item)}
-                    className="min-h-[40px] px-3 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 hover:text-emerald-900 text-xs font-medium text-slate-700 inline-flex items-center gap-1.5"
+                    className="min-h-[40px] px-3 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 hover:text-emerald-900 text-xs font-medium text-slate-700 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                     title="Uji tampilan & suara alarm"
                   >
                     <Bell className="w-3.5 h-3.5" />
@@ -480,7 +362,8 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
           >
             <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">
-                {editingId ? 'Edit Jadwal' : 'Tambah Jadwal'} · {DAY_NAMES[selectedDay]}
+                {editingId ? 'Edit Jadwal Mengaji' : 'Tambah Jadwal Mengaji'} ·{' '}
+                {DAY_NAMES[selectedDay]}
               </h3>
               <button
                 type="button"
@@ -493,18 +376,20 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
 
             <div className="p-6 space-y-4 max-h-[72vh] overflow-y-auto">
               <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1.5">Jenis</label>
-                <div className="grid grid-cols-3 gap-2 p-1 rounded-xl bg-slate-100">
-                  {(['mengajar', 'istirahat', 'pulang'] as const).map((t) => (
+                <label className="block text-xs font-medium text-slate-600 mb-1.5">
+                  Jenis Kegiatan
+                </label>
+                <div className="grid grid-cols-4 gap-1.5 p-1 rounded-xl bg-slate-100">
+                  {(['mengaji', 'murajaah', 'istirahat', 'pulang'] as const).map((t) => (
                     <button
                       key={t}
                       type="button"
                       onClick={() => setType(t)}
-                      className={`min-h-[40px] rounded-lg text-xs font-semibold capitalize transition-colors ${
+                      className={`min-h-[40px] rounded-lg text-xs font-semibold transition-colors ${
                         type === t ? 'bg-white text-emerald-900 shadow-xs' : 'text-slate-600'
                       }`}
                     >
-                      {t}
+                      {SCHEDULE_TYPE_LABELS[t]}
                     </button>
                   ))}
                 </div>
@@ -512,7 +397,9 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1.5">Jam Mulai</label>
+                  <label className="block text-xs font-medium text-slate-600 mb-1.5">
+                    Jam Mulai
+                  </label>
                   <input
                     type="time"
                     required
@@ -522,7 +409,9 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1.5">Jam Selesai</label>
+                  <label className="block text-xs font-medium text-slate-600 mb-1.5">
+                    Jam Selesai
+                  </label>
                   <input
                     type="time"
                     required
@@ -533,10 +422,12 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
                 </div>
               </div>
 
-              {type === 'mengajar' ? (
+              {isSessionType ? (
                 <>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1.5">Kelas</label>
+                    <label className="block text-xs font-medium text-slate-600 mb-1.5">
+                      Halaqah / Kelas
+                    </label>
                     <div className="flex flex-wrap gap-2">
                       {db.classes.map((cls) => (
                         <button
@@ -557,18 +448,18 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
 
                   <div>
                     <label className="block text-xs font-medium text-slate-600 mb-1.5">
-                      Mata Pelajaran
+                      Fokus Mengaji Al-Qur&apos;an
                     </label>
                     <input
                       type="text"
                       required
                       value={subject}
                       onChange={(e) => setSubject(e.target.value)}
-                      placeholder="Ketik atau pilih mata pelajaran"
+                      placeholder="Contoh: Tahfidz Al-Qur'an (Ziyadah)"
                       className="w-full min-h-[44px] rounded-xl border border-slate-200 px-3.5 text-sm focus:border-emerald-700 focus:outline-none"
                     />
                     <div className="mt-2 flex flex-wrap gap-1.5">
-                      {DEFAULT_SUBJECTS.slice(0, 8).map((s) => (
+                      {DEFAULT_QURAN_SUBJECTS.map((s) => (
                         <button
                           key={s}
                           type="button"
@@ -623,7 +514,9 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
               </div>
 
               <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2">
-                <p className="text-[11px] font-semibold text-slate-500">Yang akan diucapkan alarm:</p>
+                <p className="text-[11px] font-semibold text-slate-500">
+                  Yang akan diucapkan alarm:
+                </p>
                 <p className="text-xs italic text-slate-800">
                   “{buildAlarmSpeechText(draftPreviewItem, db.profile)}”
                 </p>
@@ -674,7 +567,8 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
               Salin Jadwal Hari {DAY_NAMES[selectedDay]}
             </h3>
             <p className="text-xs text-slate-500">
-              Pilih hari tujuan. Jadwal yang sudah ada di hari tujuan akan diganti dengan jadwal hari {DAY_NAMES[selectedDay]}.
+              Pilih hari tujuan. Jadwal yang sudah ada di hari tujuan akan diganti dengan jadwal hari{' '}
+              {DAY_NAMES[selectedDay]}.
             </p>
             <div className="grid grid-cols-3 gap-2">
               {DAYS.filter((d) => d !== selectedDay).map((d) => {

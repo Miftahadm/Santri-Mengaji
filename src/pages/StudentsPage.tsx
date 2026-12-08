@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
   Download,
   Edit3,
@@ -8,7 +9,6 @@ import {
   Trash2,
   Upload,
   X,
-  AlertTriangle,
 } from 'lucide-react';
 import { AppDatabase, Gender, Student } from '../types';
 import {
@@ -34,7 +34,6 @@ export const StudentsPage: React.FC<StudentsPageProps> = ({ db, onUpdateStudents
   const [name, setName] = useState('');
   const [gender, setGender] = useState<Gender>('L');
 
-  // Excel import state
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importFilename, setImportFilename] = useState('');
   const [parsedRows, setParsedRows] = useState<ParsedStudentRow[]>([]);
@@ -136,7 +135,7 @@ export const StudentsPage: React.FC<StudentsPageProps> = ({ db, onUpdateStudents
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
-            Data Santri / Siswa {activeClass?.name}
+            Data Santri Ngaji · {activeClass?.name}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5 tabular-nums">
             {classStudents.length} santri · {maleCount} laki-laki · {femaleCount} perempuan
@@ -168,7 +167,7 @@ export const StudentsPage: React.FC<StudentsPageProps> = ({ db, onUpdateStudents
         />
       </div>
 
-      {/* Class Filter Tabs & Actions */}
+      {/* Halaqah Filter Tabs & Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
           {db.classes.map((cls) => (
@@ -363,15 +362,13 @@ export const StudentsPage: React.FC<StudentsPageProps> = ({ db, onUpdateStudents
         </div>
       )}
 
-      {/* Import from Excel 3-Step Modal (matching video Langkah 5) */}
+      {/* Import from Excel 3-Step Modal */}
       {importModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4 overflow-y-auto">
           <div className="w-full max-w-xl rounded-3xl bg-white border border-slate-200 shadow-2xl overflow-hidden my-auto">
             <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold text-slate-900">
-                  Impor Santri dari Excel
-                </h3>
+                <h3 className="text-base font-bold text-slate-900">Impor Santri dari Excel</h3>
                 <p className="text-xs text-slate-500">Tujuan: {activeClass?.name}</p>
               </div>
               <button
@@ -384,7 +381,6 @@ export const StudentsPage: React.FC<StudentsPageProps> = ({ db, onUpdateStudents
             </div>
 
             <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
-              {/* Step 1 */}
               <div className="rounded-2xl border border-slate-200 p-4 space-y-2.5">
                 <div className="flex items-center gap-2.5">
                   <span className="w-6 h-6 rounded-full bg-emerald-800 text-white text-xs font-bold flex items-center justify-center shrink-0">
@@ -392,7 +388,9 @@ export const StudentsPage: React.FC<StudentsPageProps> = ({ db, onUpdateStudents
                   </span>
                   <div>
                     <p className="text-sm font-semibold text-slate-900">Unduh template</p>
-                    <p className="text-xs text-slate-500">Kolom: No, NIS, Nama, Jenis Kelamin (L/P)</p>
+                    <p className="text-xs text-slate-500">
+                      Kolom: No, NIS, Nama, Jenis Kelamin (L/P)
+                    </p>
                   </div>
                 </div>
                 <button
@@ -401,19 +399,22 @@ export const StudentsPage: React.FC<StudentsPageProps> = ({ db, onUpdateStudents
                   className="w-full min-h-[42px] rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-xs font-semibold inline-flex items-center justify-center gap-2"
                 >
                   <Download className="w-4 h-4" />
-                  Unduh template_siswa_trubus_iman.xlsx
+                  Unduh template_santri_ngaji.xlsx
                 </button>
               </div>
 
-              {/* Step 2 */}
               <div className="rounded-2xl border border-slate-200 p-4 space-y-2.5">
                 <div className="flex items-center gap-2.5">
                   <span className="w-6 h-6 rounded-full bg-emerald-800 text-white text-xs font-bold flex items-center justify-center shrink-0">
                     2
                   </span>
                   <div>
-                    <p className="text-sm font-semibold text-slate-900">Pilih file yang sudah diisi</p>
-                    <p className="text-xs text-slate-500">Isi di Excel/WPS/Google Sheets, lalu pilih file .xlsx atau .csv</p>
+                    <p className="text-sm font-semibold text-slate-900">
+                      Pilih file yang sudah diisi
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      Isi di Excel/WPS/Google Sheets, lalu pilih file .xlsx atau .csv
+                    </p>
                   </div>
                 </div>
                 <input
@@ -436,7 +437,6 @@ export const StudentsPage: React.FC<StudentsPageProps> = ({ db, onUpdateStudents
                 )}
               </div>
 
-              {/* Step 3: Validation Preview */}
               {parsedRows.length > 0 && (
                 <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-3">
                   <div className="flex items-center justify-between">
@@ -451,7 +451,10 @@ export const StudentsPage: React.FC<StudentsPageProps> = ({ db, onUpdateStudents
                     <p className="text-xs font-semibold tabular-nums">
                       <span className="text-emerald-800">{validRows.length} siap</span>
                       {invalidRows.length > 0 && (
-                        <span className="text-amber-700"> · {invalidRows.length} perlu diperbaiki</span>
+                        <span className="text-amber-700">
+                          {' · '}
+                          {invalidRows.length} perlu diperbaiki
+                        </span>
                       )}
                     </p>
                   </div>
@@ -474,7 +477,8 @@ export const StudentsPage: React.FC<StudentsPageProps> = ({ db, onUpdateStudents
                         <div className="min-w-0">
                           <p className="font-semibold text-slate-900 truncate">{row.name}</p>
                           <p className="text-slate-500">
-                            Baris {row.rowNumber} · {row.gender || '?'} {row.nis ? `· ${row.nis}` : ''}
+                            Baris {row.rowNumber} · {row.gender || '?'}{' '}
+                            {row.nis ? `· ${row.nis}` : ''}
                           </p>
                         </div>
                         {row.valid ? (

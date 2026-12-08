@@ -50,13 +50,15 @@ export const AlarmModal: React.FC<AlarmModalProps> = ({
     schedule.type === 'istirahat'
       ? 'Waktunya Istirahat'
       : schedule.type === 'pulang'
-        ? 'Waktunya Pulang'
-        : 'Waktunya Mengajar';
+        ? "Selesai Mengaji Al-Qur'an"
+        : schedule.type === 'murajaah'
+          ? "Waktunya Muraja'ah Hafalan"
+          : "Waktunya Mengaji Al-Qur'an";
 
-  const subtitle =
-    schedule.type === 'mengajar'
-      ? `${schedule.className || 'Kelas'} · ${schedule.subject || 'Mata Pelajaran'} · mulai ${schedule.startTime}`
-      : `${schedule.notes || heading} · ${schedule.startTime}`;
+  const isSession = schedule.type === 'mengaji' || schedule.type === 'murajaah';
+  const subtitle = isSession
+    ? `${schedule.className || 'Halaqah'} · ${schedule.subject || "Tahfidz Al-Qur'an"} · mulai ${schedule.startTime}`
+    : `${schedule.notes || heading} · ${schedule.startTime}`;
 
   const handleReplay = () => {
     playAlarmChime(profile.alarmVolume);
@@ -79,7 +81,7 @@ export const AlarmModal: React.FC<AlarmModalProps> = ({
           </div>
         </div>
 
-        <p className="text-xs font-medium tracking-wide text-amber-300">{heading}</p>
+        <p className="text-xs font-medium tracking-wide text-amber-300">Pengingat Jadwal Halaqah</p>
         <h2 className="mt-1.5 text-2xl font-bold text-white">{heading}</h2>
         <p className="mt-1 text-sm text-emerald-100">{subtitle}</p>
 
@@ -132,9 +134,7 @@ export const AlarmModal: React.FC<AlarmModalProps> = ({
           Matikan Alarm
         </button>
 
-        <p className="mt-4 text-xs text-emerald-300/80">
-          Adm Guru Pesantren Trubus Iman
-        </p>
+        <p className="mt-4 text-xs text-emerald-300/80">Santri Ngaji · Sekolah Terpadu</p>
       </div>
     </div>
   );

@@ -19,7 +19,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
       <button
         type="button"
         onClick={onExportPDF}
-        title="Unduh Dokumen PDF Resmi Pesantren Trubus Iman"
+        title="Unduh Dokumen PDF Resmi Santri Ngaji"
         className={`inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/80 text-rose-800 hover:bg-rose-100 font-medium transition-colors whitespace-nowrap shrink-0 ${
           compact ? 'px-3 py-2 text-xs min-h-[40px]' : 'px-3.5 py-2 text-xs sm:text-sm min-h-[42px]'
         }`}
@@ -30,7 +30,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
       <button
         type="button"
         onClick={onExportExcel}
-        title="Unduh Dokumen Excel Resmi Pesantren Trubus Iman"
+        title="Unduh Dokumen Excel Resmi Santri Ngaji"
         className={`inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/80 text-emerald-900 hover:bg-emerald-100 font-medium transition-colors whitespace-nowrap shrink-0 ${
           compact ? 'px-3 py-2 text-xs min-h-[40px]' : 'px-3.5 py-2 text-xs sm:text-sm min-h-[42px]'
         }`}

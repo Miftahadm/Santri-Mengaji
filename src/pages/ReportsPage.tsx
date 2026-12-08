@@ -1,90 +1,30 @@
 import React, { useState } from 'react';
 import { FileSpreadsheet, FileText, Printer } from 'lucide-react';
+import { AppDatabase, PageOrientation, PaperSize } from '../types';
 import {
-  AppDatabase,
-  JournalCategory,
-  PageOrientation,
-  PaperSize,
-} from '../types';
-import { formatLocalDateISO } from '../data/defaultData';
-import {
-  exportAttendanceOfficial,
-  exportExtracurricularOfficial,
-  exportGradesOfficial,
   exportHafalanOfficial,
-  exportRemindersOfficial,
   exportScheduleOfficial,
   exportStudentsOfficial,
-  exportVersionHistoryOfficial,
   formatTodayIndonesian,
 } from '../utils/exportOfficial';
-import {
-  BULAN_INDONESIA,
-  buildEffectiveReportMeta,
-  exportTerusanLaporanExcel,
-  exportTerusanLaporanPDF,
-} from '../utils/journalTerusan';
-import {
-  exportLabuExcel,
-  exportLabuPDF,
-  makeLabuMonthKey,
-} from '../utils/labuUtils';
-import {
-  exportFullPortfolioBundleExcel,
-  exportFullPortfolioBundlePDF,
-} from '../utils/portfolioBundle';
-import { createDefaultReportSettings } from '../data/defaultData';
 import { BrandLogo } from '../components/BrandLogo';
 
 interface ReportsPageProps {
   db: AppDatabase;
 }
 
-type ReportModule =
-  | 'hafalan'
-  | 'attendance'
-  | 'grades'
-  | 'journal'
-  | 'labu'
-  | 'schedule'
-  | 'students'
-  | 'extracurricular'
-  | 'reminders'
-  | 'versions';
+type ReportModule = 'hafalan' | 'schedule' | 'students';
 
 export const ReportsPage: React.FC<ReportsPageProps> = ({ db }) => {
-  const todayISO = formatLocalDateISO();
-  const firstOfMonth = `${todayISO.slice(0, 7)}-01`;
-
   const [moduleType, setModuleType] = useState<ReportModule>('hafalan');
-  const [selectedClassId, setSelectedClassId] = useState(db.classes[0]?.id || '');
-  const [selectedSubject, setSelectedSubject] = useState('Harian');
-  const [attendanceMode, setAttendanceMode] = useState<'summary' | 'matrix'>('summary');
-  const [journalFilter, setJournalFilter] = useState<'all' | JournalCategory>('all');
-  const [selectedEkskulId, setSelectedEkskulId] = useState(db.extracurriculars[0]?.id || '');
-  const [startDate, setStartDate] = useState(firstOfMonth);
-  const [endDate, setEndDate] = useState(todayISO);
+  const [selectedClassId, setSelectedClassId] = useState<string>('ALL');
   const [paperSize, setPaperSize] = useState<PaperSize>('a4');
-  const [orientation, setOrientation] = useState<PageOrientation>('portrait');
-  const [bundleMonthIndex, setBundleMonthIndex] = useState<number>(9); // Oktober default
-  const [bundleYear, setBundleYear] = useState<number>(2026);
-  const [bundleFeedback, setBundleFeedback] = useState<string | null>(null);
+  const [orientation, setOrientation] = useState<PageOrientation>('landscape');
 
-  const activeClass = db.classes.find((c) => c.id === selectedClassId) || db.classes[0];
-  const classStudents = db.students
-    .filter((s) => s.classId === activeClass?.id)
-    .sort((a, b) => a.name.localeCompare(b.name));
-
-  const setQuickRange = (range: 'week' | 'month' | 'semester') => {
-    const now = new Date();
-    const end = formatLocalDateISO(now);
-    const start = new Date(now);
-    if (range === 'week') start.setDate(now.getDate() - 7);
-    else if (range === 'month') start.setDate(1);
-    else start.setMonth(now.getMonth() - 5);
-    setStartDate(formatLocalDateISO(start));
-    setEndDate(end);
-  };
+  const activeClass =
+    selectedClassId === 'ALL'
+      ? null
+      : db.classes.find((c) => c.id === selectedClassId) || null;
 
   const runExport = (format: 'pdf' | 'excel') => {
     const opts = { paperSize, orientation, includeSignature: true };
@@ -95,124 +35,13 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ db }) => {
           format,
           branding: db.branding,
           profile: db.profile,
-          classRoom: activeClass || null,
+          classRoom: activeClass,
           records: (db.hafalanRecords || []).filter(
             (r) => !activeClass || r.classId === activeClass.id
           ),
           options: opts,
         });
         break;
-      case 'attendance':
-        if (!activeClass) return;
-        exportAttendanceOfficial({
-          format,
-          mode: attendanceMode,
-          branding: db.branding,
-          profile: db.profile,
-          classRoom: activeClass,
-          subject: selectedSubject,
-          students: classStudents,
-          records: db.attendances,
-          startDate,
-          endDate,
-          options: opts,
-        });
-        break;
-      case 'grades': {
-        if (!activeClass) return;
-        const subj = selectedSubject === 'Harian' ? activeClass.subjects[0] || 'IPA' : selectedSubject;
-        const sheet = db.gradeSheets.find(
-          (g) => g.classId === activeClass.id && g.subject === subj
-        ) || {
-          id: 'empty',
-          classId: activeClass.id,
-          subject: subj,
-          semester: db.profile.semester,
-          academicYear: db.profile.academicYear,
-          taskColumns: [{ id: 't1', label: 'T1', title: 'Tugas 1', date: todayISO }],
-          dailyColumns: [{ id: 'ph1', label: 'PH1', title: 'PH 1', date: todayISO }],
-          taskScores: {},
-          dailyScores: {},
-          examScores: {},
-          updatedAt: new Date().toISOString(),
-        };
-        exportGradesOfficial({
-          format,
-          branding: db.branding,
-          profile: db.profile,
-          classRoom: activeClass,
-          students: classStudents,
-          sheet,
-          options: opts,
-        });
-        break;
-      }
-      case 'journal': {
-        const [yStr, mStr] = startDate.split('-');
-        const yr = Number(yStr) || new Date().getFullYear();
-        const mIdx = (Number(mStr) || 1) - 1;
-        const meta = buildEffectiveReportMeta(db.journalReportMeta, db.profile, db.branding);
-        const effSettings = {
-          ...(db.journalSettings || createDefaultReportSettings('landscape')),
-          paperSize,
-          orientation,
-        };
-        if (format === 'pdf') {
-          exportTerusanLaporanPDF({
-            year: yr,
-            monthIndex: mIdx,
-            journals: db.journals,
-            meta,
-            attendances: db.attendances,
-            settings: effSettings,
-            branding: db.branding,
-            categoryFilter: journalFilter,
-          });
-        } else {
-          exportTerusanLaporanExcel({
-            year: yr,
-            monthIndex: mIdx,
-            journals: db.journals,
-            meta,
-            attendances: db.attendances,
-            settings: effSettings,
-          });
-        }
-        break;
-      }
-      case 'labu': {
-        const [yStr, mStr] = startDate.split('-');
-        const yr = Number(yStr) || new Date().getFullYear();
-        const mIdx = (Number(mStr) || 1) - 1;
-        const meta = buildEffectiveReportMeta(db.journalReportMeta, db.profile, db.branding);
-        const effSettings = {
-          ...(db.labuSettings || createDefaultReportSettings('landscape')),
-          paperSize,
-          orientation,
-        };
-        const extra = db.labuMonthlyExtras?.[makeLabuMonthKey(yr, mIdx)];
-        if (format === 'pdf') {
-          exportLabuPDF({
-            year: yr,
-            monthIndex: mIdx,
-            entries: db.labuEntries || [],
-            extra,
-            meta,
-            settings: effSettings,
-            branding: db.branding,
-          });
-        } else {
-          exportLabuExcel({
-            year: yr,
-            monthIndex: mIdx,
-            entries: db.labuEntries || [],
-            extra,
-            meta,
-            settings: effSettings,
-          });
-        }
-        break;
-      }
       case 'schedule':
         exportScheduleOfficial({
           format,
@@ -227,39 +56,9 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ db }) => {
           format,
           branding: db.branding,
           profile: db.profile,
-          classRoom: activeClass || null,
+          classRoom: activeClass,
           students: db.students,
           classes: db.classes,
-          options: opts,
-        });
-        break;
-      case 'extracurricular': {
-        const prog = db.extracurriculars.find((e) => e.id === selectedEkskulId) || db.extracurriculars[0];
-        if (!prog) return;
-        exportExtracurricularOfficial({
-          format,
-          branding: db.branding,
-          profile: db.profile,
-          program: prog,
-          options: opts,
-        });
-        break;
-      }
-      case 'reminders':
-        exportRemindersOfficial({
-          format,
-          branding: db.branding,
-          profile: db.profile,
-          reminders: db.reminders,
-          options: opts,
-        });
-        break;
-      case 'versions':
-        exportVersionHistoryOfficial({
-          format,
-          branding: db.branding,
-          profile: db.profile,
-          versions: db.versionHistory,
           options: opts,
         });
         break;
@@ -268,153 +67,47 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ db }) => {
 
   const MODULE_OPTIONS: Array<{ id: ReportModule; label: string }> = [
     { id: 'hafalan', label: 'Capaian Hafalan' },
-    { id: 'schedule', label: 'Jadwal & Alarm' },
-    { id: 'attendance', label: 'Absensi KBM' },
-    { id: 'grades', label: 'Daftar Nilai' },
-    { id: 'journal', label: 'Jurnal Mengajar' },
-    { id: 'labu', label: 'Labu (Bulanan)' },
-    { id: 'students', label: 'Data Siswa' },
-    { id: 'extracurricular', label: 'Ekskul & Les' },
-    { id: 'reminders', label: 'Catatan & Pengingat' },
-    { id: 'versions', label: 'Riwayat Versi' },
+    { id: 'schedule', label: 'Jadwal Mengaji' },
+    { id: 'students', label: 'Data Santri Ngaji' },
   ];
-
-  const [previewYearStr, previewMonthStr] = startDate.split('-');
-  const previewMonthLabel =
-    BULAN_INDONESIA[(Number(previewMonthStr) || 1) - 1] || '';
 
   const previewTitle =
     moduleType === 'hafalan'
       ? "REKAPITULASI DATA CAPAIAN HAFALAN AL-QUR'AN (SANTRI NGAJI)"
-      : moduleType === 'attendance'
-        ? attendanceMode === 'matrix'
-          ? 'DAFTAR HADIR SANTRI PER TANGGAL'
-          : 'REKAPITULASI ABSENSI SANTRI'
-        : moduleType === 'grades'
-          ? 'DAFTAR NILAI SANTRI'
-          : moduleType === 'journal'
-            ? journalFilter === 'non_class'
-              ? `JURNAL KEGIATAN GURU (NON KELAS) · ${previewMonthLabel} ${previewYearStr}`
-              : journalFilter === 'in_class'
-                ? `JURNAL MENGAJAR GURU (DI KELAS) · ${previewMonthLabel} ${previewYearStr}`
-                : `JURNAL MENGAJAR & LAPORAN KINERJA HARIAN · ${previewMonthLabel} ${previewYearStr}`
-            : moduleType === 'labu'
-              ? `LAPORAN BULANAN (LABU) · ${previewMonthLabel} ${previewYearStr}`
-              : moduleType === 'schedule'
-                ? 'JADWAL MENGAJAR & HALAQAH'
-                : moduleType === 'students'
-                  ? 'DAFTAR DATA SANTRI / SISWA'
-                  : moduleType === 'extracurricular'
-                    ? 'LAPORAN EKSTRAKURIKULER & LES'
-                    : moduleType === 'reminders'
-                      ? 'DAFTAR CATATAN & PENGINGAT GURU'
-                      : 'RIWAYAT VERSI & PEMBARUAN APLIKASI';
+      : moduleType === 'schedule'
+        ? "JADWAL MENGAJI AL-QUR'AN & HALAQAH"
+        : 'DAFTAR DATA SANTRI NGAJI (MURID SEKOLAH TERPADU)';
 
   return (
     <div className="space-y-5">
       <div>
         <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
-          Rekap &amp; Unduh Dokumen Resmi (PDF &amp; Excel)
+          Ekspor PDF &amp; Excel Resmi (Santri Ngaji)
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-          Ekspor Capaian Hafalan Al-Qur&apos;an, Jadwal, Absensi, Nilai &amp; Jurnal dalam format resmi PDF (Kop Surat + TTD Digital) &amp; Excel
+          Unduh dokumen resmi ber-Kop Surat Sekolah Terpadu untuk Capaian Hafalan, Jadwal Mengaji,
+          dan Data Santri Ngaji
         </p>
       </div>
 
-      {/* 1-Click Complete Portfolio Bundle Banner */}
-      <div className="rounded-3xl bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-950 text-white p-5 sm:p-6 shadow-md border border-emerald-800/80 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1.5 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-md bg-amber-400/20 border border-amber-300/40 text-amber-200 text-[11px] font-bold">
-              FITUR UNGGULAN · SIAP SUPERVISI PENGAWAS &amp; AKREDITASI
-            </div>
-            <h2 className="text-base sm:text-lg font-extrabold text-white">
-              Cetak Bundel Portofolio Administrasi Guru Lengkap (1-Klik)
-            </h2>
-            <p className="text-xs text-emerald-100/90 leading-relaxed">
-              Menggabungkan otomatis <strong>8 Dokumen Resmi</strong> sekaligus: (1) Sampul &amp; Foto Profil Identitas Guru, (2) Jadwal Mengajar, (3) Perangkat Ajar Prota/Promes/RPP, (4) Kalender Akademik, (5) Rekap Absensi Santri, (6) Daftar Nilai &amp; Analisis KKM, (7) Jurnal Mengajar Bulanan, serta (8) Labu &amp; Buku Konseling Santri.
-            </p>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
-            <div className="flex items-center gap-1.5 bg-emerald-950/70 border border-emerald-700 rounded-xl p-1.5">
-              <select
-                value={bundleMonthIndex}
-                onChange={(e) => setBundleMonthIndex(Number(e.target.value))}
-                className="min-h-[36px] rounded-lg bg-emerald-900 text-white px-2.5 text-xs font-bold border border-emerald-700"
-              >
-                {BULAN_INDONESIA.map((m, idx) => (
-                  <option key={m} value={idx}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-              <input
-                type="number"
-                min={2024}
-                max={2035}
-                value={bundleYear}
-                onChange={(e) => setBundleYear(Number(e.target.value) || 2026)}
-                className="w-20 min-h-[36px] rounded-lg bg-emerald-900 text-white px-2 text-xs font-mono font-bold text-center border border-emerald-700"
-              />
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                const fname = exportFullPortfolioBundlePDF({
-                  db,
-                  year: bundleYear,
-                  monthIndex: bundleMonthIndex,
-                });
-                setBundleFeedback(`Bundel Portofolio PDF Lengkap (${fname}) berhasil diunduh.`);
-              }}
-              className="min-h-[44px] px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow-sm transition-colors"
-            >
-              <FileText className="w-4 h-4" />
-              Unduh Bundel PDF Lengkap
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                const fname = exportFullPortfolioBundleExcel({
-                  db,
-                  year: bundleYear,
-                  monthIndex: bundleMonthIndex,
-                });
-                setBundleFeedback(`Bundel Portofolio Excel 8-Sheet (${fname}) berhasil diunduh.`);
-              }}
-              className="min-h-[44px] px-4 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
-            >
-              <FileSpreadsheet className="w-4 h-4" />
-              Bundel Excel (8 Sheet)
-            </button>
-          </div>
-        </div>
-
-        {bundleFeedback && (
-          <div className="rounded-xl bg-emerald-800/80 border border-emerald-600 px-3.5 py-2 text-xs text-emerald-100 font-medium">
-            {bundleFeedback}
-          </div>
-        )}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Report Builder Form */}
         <div className="lg:col-span-7 space-y-4">
           <div className="rounded-2xl bg-white border border-slate-200/90 p-5 space-y-4">
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-2">
-                Data yang Direkap
+                Pilih Data yang Diekspor
               </label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {MODULE_OPTIONS.map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
-                    onClick={() => setModuleType(opt.id)}
-                    className={`min-h-[42px] px-2.5 rounded-xl border text-xs font-semibold transition-colors ${
+                    onClick={() => {
+                      setModuleType(opt.id);
+                      setOrientation(opt.id === 'hafalan' ? 'landscape' : 'portrait');
+                    }}
+                    className={`min-h-[44px] px-3 rounded-xl border text-xs font-semibold transition-colors ${
                       moduleType === opt.id
                         ? 'border-emerald-800 bg-emerald-800 text-white'
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -426,167 +119,35 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ db }) => {
               </div>
             </div>
 
-            {(moduleType === 'hafalan' || moduleType === 'attendance' || moduleType === 'grades' || moduleType === 'students') && (
+            {(moduleType === 'hafalan' || moduleType === 'students') && (
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1.5">Kelas</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  Filter Halaqah / Kelas
+                </label>
                 <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedClassId('ALL')}
+                    className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold ${
+                      selectedClassId === 'ALL'
+                        ? 'bg-emerald-100 text-emerald-950 border border-emerald-300'
+                        : 'bg-slate-100 text-slate-700'
+                    }`}
+                  >
+                    Semua Halaqah
+                  </button>
                   {db.classes.map((cls) => (
                     <button
                       key={cls.id}
                       type="button"
-                      onClick={() => {
-                        setSelectedClassId(cls.id);
-                        setSelectedSubject(moduleType === 'attendance' ? 'Harian' : cls.subjects[0] || 'IPA');
-                      }}
+                      onClick={() => setSelectedClassId(cls.id)}
                       className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold ${
-                        activeClass?.id === cls.id
+                        selectedClassId === cls.id
                           ? 'bg-emerald-100 text-emerald-950 border border-emerald-300'
                           : 'bg-slate-100 text-slate-700'
                       }`}
                     >
                       {cls.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {(moduleType === 'attendance' || moduleType === 'grades') && activeClass && (
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                  Mata Pelajaran
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {(moduleType === 'attendance'
-                    ? ['Harian', ...activeClass.subjects]
-                    : activeClass.subjects
-                  ).map((subj) => (
-                    <button
-                      key={subj}
-                      type="button"
-                      onClick={() => setSelectedSubject(subj)}
-                      className={`min-h-[36px] px-3 rounded-lg text-xs font-medium ${
-                        selectedSubject === subj
-                          ? 'bg-emerald-800 text-white'
-                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                      }`}
-                    >
-                      {subj}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {moduleType === 'attendance' && (
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                  Bentuk Rekap Absensi
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setAttendanceMode('summary')}
-                    className={`min-h-[42px] rounded-xl border text-xs font-semibold ${
-                      attendanceMode === 'summary'
-                        ? 'border-emerald-700 bg-emerald-50 text-emerald-950'
-                        : 'border-slate-200 text-slate-600'
-                    }`}
-                  >
-                    Ringkas (Jumlah H, S, I, A &amp; %)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAttendanceMode('matrix')}
-                    className={`min-h-[42px] rounded-xl border text-xs font-semibold ${
-                      attendanceMode === 'matrix'
-                        ? 'border-emerald-700 bg-emerald-50 text-emerald-950'
-                        : 'border-slate-200 text-slate-600'
-                    }`}
-                  >
-                    Per Tanggal (Matriks Hadir)
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {moduleType === 'journal' && (
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                  Kategori Jurnal Mengajar
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { id: 'all' as const, label: 'Gabungan' },
-                    { id: 'in_class' as const, label: 'Di Kelas Saja' },
-                    { id: 'non_class' as const, label: 'Non Kelas Saja' },
-                  ].map((f) => (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => setJournalFilter(f.id)}
-                      className={`min-h-[42px] rounded-xl border text-xs font-semibold ${
-                        journalFilter === f.id
-                          ? 'border-emerald-700 bg-emerald-50 text-emerald-950'
-                          : 'border-slate-200 text-slate-600'
-                      }`}
-                    >
-                      {f.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {moduleType === 'extracurricular' && (
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                  Pilih Program Ekskul / Les
-                </label>
-                <select
-                  value={selectedEkskulId}
-                  onChange={(e) => setSelectedEkskulId(e.target.value)}
-                  className="w-full min-h-[42px] rounded-xl border border-slate-200 px-3 text-sm bg-white"
-                >
-                  {db.extracurriculars.map((e) => (
-                    <option key={e.id} value={e.id}>
-                      {e.name} ({e.type})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            {(moduleType === 'attendance' || moduleType === 'journal' || moduleType === 'labu') && (
-              <div className="space-y-2.5 pt-2 border-t border-slate-100">
-                <label className="block text-xs font-semibold text-slate-600">Rentang Tanggal</label>
-                <div className="grid grid-cols-2 gap-3">
-                  <input
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    className="min-h-[42px] rounded-xl border border-slate-200 px-3 text-xs"
-                  />
-                  <input
-                    type="date"
-                    value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    className="min-h-[42px] rounded-xl border border-slate-200 px-3 text-xs"
-                  />
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {[
-                    { id: 'week' as const, label: 'Minggu ini' },
-                    { id: 'month' as const, label: 'Bulan ini' },
-                    { id: 'semester' as const, label: 'Semester ini' },
-                  ].map((r) => (
-                    <button
-                      key={r.id}
-                      type="button"
-                      onClick={() => setQuickRange(r.id)}
-                      className="min-h-[34px] px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700"
-                    >
-                      {r.label}
                     </button>
                   ))}
                 </div>
@@ -697,35 +258,33 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ db }) => {
 
               <div className="grid grid-cols-2 gap-1 text-[9px] text-slate-600">
                 <p>
-                  <strong>Guru:</strong> {db.profile.fullName}
+                  <strong>Musyrif:</strong> {db.profile.fullName}
                 </p>
                 <p>
                   <strong>TA:</strong> {db.profile.semester} / {db.profile.academicYear}
                 </p>
               </div>
 
-              {/* Representative Skeleton Table Lines */}
               <div className="border border-slate-200 rounded overflow-hidden">
                 <div className="bg-emerald-900 text-white px-2.5 py-1.5 grid grid-cols-4 font-semibold text-[8.5px]">
                   <span>No</span>
                   <span className="col-span-2">Uraian / Nama Santri</span>
-                  <span className="text-right">Keterangan</span>
+                  <span className="text-right">Capaian</span>
                 </div>
                 <div className="divide-y divide-slate-100 text-[8.5px] text-slate-500">
                   <div className="px-2.5 py-1.5 grid grid-cols-4">
                     <span>1</span>
-                    <span className="col-span-2">Data tersinkron otomatis dari perangkat</span>
-                    <span className="text-right font-mono">Resmi</span>
+                    <span className="col-span-2">Data tersimpan otomatis offline-first</span>
+                    <span className="text-right font-mono">Mumtaz</span>
                   </div>
                   <div className="px-2.5 py-1.5 grid grid-cols-4 bg-slate-50">
                     <span>2</span>
-                    <span className="col-span-2">Siap dicetak atau dibagikan langsung</span>
+                    <span className="col-span-2">Siap cetak PDF &amp; Excel ber-Kop Surat</span>
                     <span className="text-right font-mono">Resmi</span>
                   </div>
                 </div>
               </div>
 
-              {/* Signature Preview */}
               <div className="pt-4 grid grid-cols-2 gap-4 text-[8.5px] text-slate-700">
                 <div>
                   <p>Mengetahui,</p>
@@ -737,7 +296,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ db }) => {
                   <p>
                     {db.branding.city}, {formatTodayIndonesian()}
                   </p>
-                  <p>Guru Pengampu,</p>
+                  <p>Musyrif / Pembimbing Tahfidz,</p>
                   <p className="mt-6 font-bold text-slate-900">{db.profile.fullName}</p>
                   <p className="text-slate-500">{db.profile.nipNiy}</p>
                 </div>

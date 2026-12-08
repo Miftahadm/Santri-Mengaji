@@ -48,10 +48,10 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ compact = fa
                 </div>
                 <div>
                   <h3 className="text-base font-semibold text-slate-900">
-                    Pasang Aplikasi di Perangkat
+                    Pasang Santri Ngaji di Perangkat
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Akses penuh offline tanpa kuota internet
+                    Akses mushaf &amp; capaian hafalan penuh offline tanpa kuota
                   </p>
                 </div>
               </div>
@@ -81,13 +81,16 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ compact = fa
               ) : (
                 <ol className="list-decimal pl-5 space-y-2">
                   <li>
-                    Pada browser Chrome/Edge, klik ikon <strong>Install / Pasang</strong> di kanan bilah alamat atau buka menu titik tiga (<span className="font-mono">⋮</span>).
+                    Pada browser Chrome/Edge, klik ikon <strong>Install / Pasang</strong> di kanan
+                    bilah alamat atau buka menu titik tiga (<span className="font-mono">⋮</span>).
                   </li>
                   <li>
-                    Pilih <strong>Tambahkan ke layar utama</strong> atau <strong>Install Adm Guru Pesantren Trubus Iman</strong>.
+                    Pilih <strong>Tambahkan ke layar utama</strong> atau{' '}
+                    <strong>Install Santri Ngaji</strong>.
                   </li>
                   <li>
-                    Setelah terpasang, seluruh data tersimpan aman langsung di perangkat Anda dan dapat digunakan tanpa internet.
+                    Setelah terpasang, Al-Qur&apos;an Utsmani &amp; data capaian hafalan dapat
+                    digunakan tanpa internet.
                   </li>
                 </ol>
               )}
@@ -118,7 +121,7 @@ export const OfflineIndicator: React.FC = () => {
       className="fixed bottom-20 lg:bottom-5 left-4 z-50 flex items-center gap-2 rounded-xl bg-amber-700 text-white px-3.5 py-2 text-xs font-medium shadow-lg"
     >
       <WifiOff className="w-4 h-4 shrink-0" />
-      <span>Mode Offline · Seluruh data tetap tersimpan di perangkat</span>
+      <span>Mode Offline · Seluruh data mengaji tetap tersimpan di perangkat</span>
     </div>
   );
 };

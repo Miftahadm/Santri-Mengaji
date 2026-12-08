@@ -1,37 +1,23 @@
 import React from 'react';
 import {
   Award,
-  Bell,
-  BookMarked,
   BookOpen,
-  Calendar,
   CalendarDays,
   CheckCircle2,
-  CheckSquare,
-  ClipboardCheck,
-  ClipboardList,
   Cloud,
   CloudOff,
-  DownloadCloud,
-  FileCheck2,
   FileSpreadsheet,
-  GitCommitHorizontal,
-  HardDrive,
   HardDriveDownload,
-  HeartHandshake,
   Home,
   LayoutGrid,
   LogIn,
   LogOut,
-  PlayCircle,
   RefreshCw,
-  Shield,
-  Sparkles,
   UserCog,
   Users,
 } from 'lucide-react';
 import { User } from 'firebase/auth';
-import { AppDatabase, AppMode, NavTab } from '../types';
+import { AppDatabase, NavTab } from '../types';
 import { CloudSyncState } from '../utils/cloudSync';
 import { BrandLogo } from './BrandLogo';
 import { OfflineIndicator, PWAInstallButton } from './PWAInstallButton';
@@ -41,10 +27,6 @@ interface LayoutProps {
   activeTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
   onOpenProfileModal: () => void;
-  onSelectMode: (mode: AppMode) => void;
-  isSyncing: boolean;
-  upgradedFrom: string | null;
-  onDismissUpgrade: () => void;
   authUser?: User | null;
   offlineGuestMode?: boolean;
   cloudSyncStatus?: CloudSyncState;
@@ -59,23 +41,9 @@ const PAGE_TITLES: Record<NavTab, string> = {
   quran: "Al-Qur'an Naskh Utsmani",
   hafalan: 'Data Capaian Hafalan',
   schedule: 'Jadwal & Alarm Suara',
-  attendance: 'Absensi Santri',
-  grades: 'Daftar Nilai, KKM & Tindak Lanjut',
-  journal: 'Jurnal Mengajar & Bukti Foto',
-  labu: 'Labu (Laporan Bulanan)',
-  perangkat: 'Perangkat Ajar (Prota, Promes & RPP)',
-  banksoal: 'Bank Soal, Kisi-Kisi & Kartu Soal HOTS',
-  supervisi: 'Supervisi PKG Mandiri & Arsip SK Guru',
-  kalender: 'Kaldik Pondok (Kalender Rujukan)',
-  konseling: 'Buku Konseling, Adab & Prestasi Santri',
-  students: 'Data Siswa / Murid',
-  extracurricular: 'Ekstrakurikuler & Les',
-  reminders: 'Catatan & Pengingat',
-  reports: 'Rekap & Unduh Resmi (PDF & Excel)',
-  backup: 'Cadangan, Pulihkan & Sync 2 Arah',
-  admin: 'Panel Admin',
-  versions: 'Riwayat Versi Aplikasi',
-  guide: 'Petunjuk Penggunaan Audio-Visual',
+  students: 'Data Santri Ngaji',
+  reports: 'Ekspor PDF & Excel Resmi',
+  backup: 'Cadangan & Kop Surat',
   more: 'Menu Lainnya',
 };
 
@@ -84,39 +52,20 @@ const SIDEBAR_GROUPS: Array<{
   items: Array<{ id: NavTab; label: string; icon: React.ComponentType<{ className?: string }> }>;
 }> = [
   {
-    heading: 'Santri Ngaji & Tahfidz Utama',
+    heading: "Mengaji Al-Qur'an",
     items: [
       { id: 'dashboard', label: 'Beranda Santri Ngaji', icon: Home },
       { id: 'quran', label: "Al-Qur'an Naskh Utsmani", icon: BookOpen },
       { id: 'hafalan', label: 'Data Capaian Hafalan', icon: Award },
       { id: 'schedule', label: 'Jadwal & Alarm Suara', icon: CalendarDays },
+    ],
+  },
+  {
+    heading: 'Halaqah & Laporan Resmi',
+    items: [
+      { id: 'students', label: 'Data Santri Ngaji', icon: Users },
       { id: 'reports', label: 'Ekspor PDF & Excel Resmi', icon: FileSpreadsheet },
-    ],
-  },
-  {
-    heading: 'Akademik Sekolah Terpadu',
-    items: [
-      { id: 'attendance', label: 'Absensi Santri', icon: CheckSquare },
-      { id: 'grades', label: 'Nilai, KKM & Remedial', icon: Award },
-      { id: 'students', label: 'Data Murid / Santri', icon: Users },
-      { id: 'perangkat', label: 'Perangkat Ajar & RPP', icon: BookMarked },
-      { id: 'banksoal', label: 'Bank Soal & Kisi-Kisi', icon: FileCheck2 },
-      { id: 'journal', label: 'Jurnal & Bukti Foto', icon: BookOpen },
-      { id: 'labu', label: 'Labu (Laporan Bulanan)', icon: ClipboardList },
-    ],
-  },
-  {
-    heading: 'Pembinaan & Pengelolaan',
-    items: [
-      { id: 'konseling', label: 'Buku Konseling & Adab', icon: HeartHandshake },
-      { id: 'kalender', label: 'Kaldik Pondok (Rujukan)', icon: Calendar },
-      { id: 'extracurricular', label: 'Ekskul & Halaqah', icon: Sparkles },
-      { id: 'reminders', label: 'Catatan & Pengingat', icon: Bell },
-      { id: 'supervisi', label: 'Supervisi PKG & Arsip SK', icon: ClipboardCheck },
-      { id: 'backup', label: 'Cadangan & Sync 2 Arah', icon: HardDriveDownload },
-      { id: 'guide', label: 'Petunjuk Audio-Visual', icon: PlayCircle },
-      { id: 'admin', label: 'Panel Admin', icon: Shield },
-      { id: 'versions', label: 'Riwayat Versi', icon: GitCommitHorizontal },
+      { id: 'backup', label: 'Cadangan & Kop Surat', icon: HardDriveDownload },
     ],
   },
 ];
@@ -138,10 +87,6 @@ export const Layout: React.FC<LayoutProps> = ({
   activeTab,
   onSelectTab,
   onOpenProfileModal,
-  onSelectMode,
-  isSyncing,
-  upgradedFrom,
-  onDismissUpgrade,
   authUser,
   offlineGuestMode,
   cloudSyncStatus = 'idle',
@@ -150,26 +95,7 @@ export const Layout: React.FC<LayoutProps> = ({
   onLoginGoogle,
   children,
 }) => {
-  const isMoreSection = [
-    'more',
-    'attendance',
-    'grades',
-    'guide',
-    'journal',
-    'labu',
-    'perangkat',
-    'banksoal',
-    'supervisi',
-    'kalender',
-    'konseling',
-    'students',
-    'extracurricular',
-    'reminders',
-    'reports',
-    'backup',
-    'admin',
-    'versions',
-  ].includes(activeTab);
+  const isMoreSection = ['more', 'students', 'reports', 'backup'].includes(activeTab);
 
   return (
     <div className="min-h-screen bg-[#F6F8F7] text-slate-900 flex">
@@ -182,44 +108,8 @@ export const Layout: React.FC<LayoutProps> = ({
               {db.branding.appName}
             </h1>
             <p className="text-xs text-slate-500 truncate mt-0.5">
-              v{db.installedAppVersion} ·{' '}
-              {db.syncConfig.mode === 'online' ? 'Mode Online (GitHub)' : 'Mode Offline (Perangkat)'}
+              v{db.installedAppVersion} · Offline-First PWA
             </p>
-          </div>
-        </div>
-
-        {/* Dual Mode Switcher in Sidebar */}
-        <div className="px-4 pt-3 pb-1">
-          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/80">
-            <button
-              type="button"
-              onClick={() => onSelectMode('offline')}
-              className={`min-h-[36px] rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
-                db.syncConfig.mode === 'offline'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <HardDrive className="w-3.5 h-3.5 shrink-0" />
-              Offline
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelectMode('online')}
-              disabled={isSyncing}
-              className={`min-h-[36px] rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
-                db.syncConfig.mode === 'online'
-                  ? 'bg-emerald-800 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {isSyncing ? (
-                <RefreshCw className="w-3.5 h-3.5 shrink-0 animate-spin" />
-              ) : (
-                <Cloud className="w-3.5 h-3.5 shrink-0" />
-              )}
-              Online
-            </button>
           </div>
         </div>
 
@@ -257,20 +147,19 @@ export const Layout: React.FC<LayoutProps> = ({
         <div className="p-4 border-t border-slate-200/80 space-y-2.5">
           <PWAInstallButton />
 
-          {/* Google Account & Cross-Device Cloud Sync Card */}
           {authUser ? (
             <div className="rounded-xl bg-emerald-50/70 border border-emerald-200/80 p-2.5 space-y-2">
               <div className="flex items-center gap-2 min-w-0">
                 {authUser.photoURL ? (
                   <img
                     src={authUser.photoURL}
-                    alt={authUser.displayName || authUser.email || 'Guru'}
+                    alt={authUser.displayName || authUser.email || 'Akun'}
                     referrerPolicy="no-referrer"
                     className="w-7 h-7 rounded-full object-cover border border-emerald-300 shrink-0"
                   />
                 ) : (
                   <div className="w-7 h-7 rounded-full bg-emerald-800 text-white text-xs font-bold flex items-center justify-center shrink-0">
-                    {(authUser.displayName || authUser.email || 'G')[0].toUpperCase()}
+                    {(authUser.displayName || authUser.email || 'S')[0].toUpperCase()}
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
@@ -395,7 +284,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 <button
                   type="button"
                   onClick={onLoginGoogle}
-                  className="px-2.5 py-1.5 rounded-lg bg-emerald-800 text-white text-[11px] font-semibold inline-flex items-center gap-1"
+                  className="px-2.5 py-1.5 rounded-lg bg-emerald-800 text-white text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                 >
                   <LogIn className="w-3.5 h-3.5" />
                   Masuk
@@ -407,7 +296,7 @@ export const Layout: React.FC<LayoutProps> = ({
               type="button"
               onClick={onOpenProfileModal}
               className="w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 hover:bg-slate-100 overflow-hidden"
-              aria-label="Biodata & Pengaturan Guru"
+              aria-label="Biodata & Pengaturan Halaqah"
             >
               {db.profile.photoDataUrl ? (
                 <img
@@ -418,7 +307,7 @@ export const Layout: React.FC<LayoutProps> = ({
               ) : authUser?.photoURL ? (
                 <img
                   src={authUser.photoURL}
-                  alt={authUser.displayName || 'Guru'}
+                  alt={authUser.displayName || 'Akun'}
                   referrerPolicy="no-referrer"
                   className="w-7 h-7 rounded-full object-cover border border-emerald-200"
                 />
@@ -428,38 +317,6 @@ export const Layout: React.FC<LayoutProps> = ({
             </button>
           </div>
         </header>
-
-        {/* Automatic Version Update Notification Banner */}
-        {upgradedFrom && (
-          <div className="bg-emerald-900 text-white px-4 py-2.5 text-xs flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <DownloadCloud className="w-4 h-4 text-amber-300 shrink-0" />
-              <span>
-                Aplikasi otomatis diperbarui dari <strong>v{upgradedFrom}</strong> ke{' '}
-                <strong>v{db.installedAppVersion}</strong> dan tercatat di Riwayat Versi.
-              </span>
-            </div>
-            <div className="flex items-center gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  onDismissUpgrade();
-                  onSelectTab('versions');
-                }}
-                className="underline font-medium text-amber-300 hover:text-amber-200 whitespace-nowrap"
-              >
-                Lihat Detail
-              </button>
-              <button
-                type="button"
-                onClick={onDismissUpgrade}
-                className="text-emerald-200 hover:text-white"
-              >
-                Tutup
-              </button>
-            </div>
-          </div>
-        )}
 
         {/* Primary Content Container */}
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-24 lg:pb-10">
@@ -475,8 +332,7 @@ export const Layout: React.FC<LayoutProps> = ({
         <div className="grid grid-cols-5 h-[60px]">
           {MOBILE_BOTTOM_TABS.map((tab) => {
             const Icon = tab.icon;
-            const active =
-              tab.id === 'more' ? isMoreSection : activeTab === tab.id;
+            const active = tab.id === 'more' ? isMoreSection : activeTab === tab.id;
             return (
               <button
                 key={tab.id}

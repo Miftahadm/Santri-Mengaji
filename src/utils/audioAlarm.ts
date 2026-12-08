@@ -1,11 +1,10 @@
 import { ScheduleItem, TeacherProfile } from '../types';
 
 /**
- * Builds natural Indonesian voice alarm script matching the video workflow.
- * Example: "Bu Sari, lima menit lagi waktunya mengajar kelas 7A, IPA."
+ * Membangun naskah alarm suara Bahasa Indonesia untuk kegiatan mengaji Al-Qur'an.
  */
 export function buildAlarmSpeechText(item: ScheduleItem, profile: TeacherProfile): string {
-  const name = profile.nickName?.trim() || profile.fullName?.trim() || 'Bapak Ibu Guru';
+  const name = profile.nickName?.trim() || profile.fullName?.trim() || 'Musyrif & Santri';
   const leadPhrase =
     item.alarmLeadMinutes === 0
       ? 'sekarang'
@@ -19,24 +18,31 @@ export function buildAlarmSpeechText(item: ScheduleItem, profile: TeacherProfile
     return `${name}, ${leadPhrase} waktunya istirahat.`;
   }
   if (item.type === 'pulang') {
-    return `${name}, ${leadPhrase} waktunya pulang dan mengakhiri kegiatan belajar mengajar.`;
+    return `${name}, ${leadPhrase} waktunya menutup halaqah mengaji dan berdoa khatmul Qur'an.`;
+  }
+  if (item.type === 'murajaah') {
+    const cls = item.className || 'halaqah';
+    const subj = item.subject ? `, ${item.subject}` : '';
+    return `${name}, ${leadPhrase} waktunya muraja'ah hafalan Al-Qur'an untuk ${cls}${subj}.`;
   }
 
-  const cls = item.className || 'kelas';
-  const subj = item.subject ? `, mata pelajaran ${item.subject}` : '';
-  return `${name}, ${leadPhrase} waktunya mengajar ${cls}${subj}.`;
+  const cls = item.className || 'halaqah';
+  const subj = item.subject ? `, ${item.subject}` : '';
+  return `${name}, ${leadPhrase} waktunya mengaji Al-Qur'an bersama ${cls}${subj}.`;
 }
 
 /**
- * Plays a clean two-tone school chime using Web Audio API (works completely offline).
+ * Memainkan nada bel alarm lembut menggunakan Web Audio API (bekerja penuh offline).
  */
 export function playAlarmChime(volume: number = 0.8): void {
   try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     const now = ctx.currentTime;
-    const notes = [523.25, 659.25, 783.99]; // C5 - E5 - G5 pleasant bell triad
+    const notes = [523.25, 659.25, 783.99]; // C5 - E5 - G5
 
     notes.forEach((freq, idx) => {
       const osc = ctx.createOscillator();
@@ -52,12 +58,12 @@ export function playAlarmChime(volume: number = 0.8): void {
       osc.stop(now + idx * 0.16 + 0.6);
     });
   } catch {
-    // Audio playback may be blocked until user interaction
+    // Abaikan jika audio diblokir sebelum interaksi pengguna
   }
 }
 
 /**
- * Speaks Indonesian text via Web Speech API (id-ID).
+ * Mengucapkan teks Bahasa Indonesia melalui Web Speech API (id-ID).
  */
 export function speakIndonesian(text: string, volume: number = 0.9, rate: number = 1.0): boolean {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
@@ -89,78 +95,6 @@ export function stopSpeech(): void {
   }
 }
 
-/**
- * Plays a gentle two-note audio chime when transitioning between tutorial chapters.
- */
-export function playGuideTransitionTone(volume: number = 0.5): void {
-  try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const now = ctx.currentTime;
-    const notes = [587.33, 880.0]; // D5 -> A5 gentle chime
-    notes.forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.11);
-      gain.gain.setValueAtTime(0.0001, now + idx * 0.11);
-      gain.gain.exponentialRampToValueAtTime(Math.max(0.03, volume * 0.15), now + idx * 0.11 + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.11 + 0.35);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + idx * 0.11);
-      osc.stop(now + idx * 0.11 + 0.38);
-    });
-  } catch {
-    // Ignore if blocked before user gesture
-  }
-}
-
-/**
- * Speaks Indonesian narration with completion callback for audio-visual guide playback.
- */
-export function speakIndonesianWithCallback(
-  text: string,
-  options?: {
-    volume?: number;
-    rate?: number;
-    onEnd?: () => void;
-    onError?: () => void;
-  }
-): boolean {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-    return false;
-  }
-  try {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'id-ID';
-    utterance.volume = Math.min(1, Math.max(0.1, options?.volume ?? 0.95));
-    utterance.rate = Math.min(1.35, Math.max(0.75, options?.rate ?? 1.0));
-
-    const voices = window.speechSynthesis.getVoices();
-    const idVoice =
-      voices.find((v) => v.lang.toLowerCase().startsWith('id')) ||
-      voices.find((v) => v.lang.toLowerCase().includes('ms'));
-    if (idVoice) {
-      utterance.voice = idVoice;
-    }
-
-    if (options?.onEnd) {
-      utterance.onend = () => options.onEnd?.();
-    }
-    if (options?.onError) {
-      utterance.onerror = () => options.onError?.();
-    }
-
-    window.speechSynthesis.speak(utterance);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export async function requestNotificationPermission(): Promise<'granted' | 'denied' | 'default'> {
   if (typeof window === 'undefined' || !('Notification' in window)) return 'denied';
   try {
@@ -180,7 +114,7 @@ export function sendBrowserNotification(title: string, body: string): void {
         icon: '/pwa-192x192.png',
       });
     } catch {
-      // Ignore in restricted iframe contexts
+      // Abaikan pada context iframe terbatas
     }
   }
 }
