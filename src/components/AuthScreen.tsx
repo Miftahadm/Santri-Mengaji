@@ -26,15 +26,15 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   onEnterOfflineMode,
 }) => {
   return (
-    <div className="min-h-screen bg-[#F6F8F7] flex flex-col justify-center px-4 py-8 sm:px-6">
+    <div className="min-h-screen bg-app-canvas flex flex-col justify-center px-4 py-8 sm:px-6">
       <div className="w-full max-w-md mx-auto space-y-5">
         <div className="rounded-3xl bg-white border border-slate-200/90 shadow-sm overflow-hidden">
-          <div className="bg-gradient-to-br from-[#064E3B] via-[#065F46] to-[#047857] text-white px-6 pt-7 pb-6 text-center">
+          <div className="bg-hero-theme text-white px-6 pt-7 pb-6 text-center">
             <div className="inline-flex p-1.5 rounded-2xl bg-white/10 ring-1 ring-white/20 mb-3">
               <BrandLogo logoDataUrl={null} size="lg" />
             </div>
             <h1 className="text-xl font-bold tracking-tight text-white">
-              Santri Ngaji — Sekolah Terpadu
+              Santri Ngaji — Sekolah/Bimbel Terpadu Anda
             </h1>
             <p className="mt-1 text-xs text-emerald-100/90 leading-relaxed">
               Al-Qur&apos;an Naskh Utsmani · Jadwal &amp; Alarm Suara · Capaian Hafalan · Ekspor PDF

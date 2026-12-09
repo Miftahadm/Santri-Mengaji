@@ -8,6 +8,7 @@ import {
   readRawDatabaseForScope,
   saveDatabase,
 } from '../utils/storage';
+import { applyThemeToDocument } from '../utils/theme';
 import {
   applyModulesToDb,
   CloudSyncState,
@@ -124,6 +125,7 @@ export function useAppStore(options?: Partial<UseAppStoreOptions>) {
           setCloudSyncStatus('synced');
           setLoaded(true);
           applyBrandingToDocument(database.branding);
+          applyThemeToDocument(database.profile.theme);
         })
         .catch(async (err) => {
           // Offline or transient Firestore error: gracefully fall back to UID-scoped local cache
@@ -134,6 +136,7 @@ export function useAppStore(options?: Partial<UseAppStoreOptions>) {
           setUpgradedFrom(localCached.upgradedFrom);
           setLoaded(true);
           applyBrandingToDocument(localCached.database.branding);
+          applyThemeToDocument(localCached.database.profile.theme);
           if (typeof navigator !== 'undefined' && !navigator.onLine) {
             setCloudSyncStatus('offline');
           } else {
@@ -155,6 +158,7 @@ export function useAppStore(options?: Partial<UseAppStoreOptions>) {
         setCloudSyncStatus('offline');
         setLoaded(true);
         applyBrandingToDocument(database.branding);
+        applyThemeToDocument(database.profile.theme);
       });
     }
 
@@ -182,6 +186,7 @@ export function useAppStore(options?: Partial<UseAppStoreOptions>) {
           setDb(merged);
           await saveDatabase(merged, user.uid);
           applyBrandingToDocument(merged.branding);
+          applyThemeToDocument(merged.profile.theme);
           setLastCloudSyncAt(new Date().toISOString());
           setCloudSyncStatus('synced');
         })
@@ -217,7 +222,8 @@ export function useAppStore(options?: Partial<UseAppStoreOptions>) {
   useEffect(() => {
     if (!loaded) return;
     applyBrandingToDocument(db.branding);
-  }, [db.branding, loaded]);
+    applyThemeToDocument(db.profile.theme);
+  }, [db.branding, db.profile.theme, loaded]);
 
   useEffect(() => {
     return () => {
@@ -263,6 +269,7 @@ export function useAppStore(options?: Partial<UseAppStoreOptions>) {
       setDb(next);
       void saveDatabase(next, activeUid || undefined);
       applyBrandingToDocument(next.branding);
+      applyThemeToDocument(next.profile.theme);
       if (activeUid) {
         scheduleCloudPush(activeUid);
       }
@@ -290,6 +297,7 @@ export function useAppStore(options?: Partial<UseAppStoreOptions>) {
       lastPushedDbRef.current = result.database;
       setDb(result.database);
       applyBrandingToDocument(result.database.branding);
+      applyThemeToDocument(result.database.profile.theme);
       setLastCloudSyncAt(new Date().toISOString());
       setCloudSyncStatus('synced');
     } catch (err) {

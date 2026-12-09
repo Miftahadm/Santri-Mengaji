@@ -111,7 +111,7 @@ export function sendBrowserNotification(title: string, body: string): void {
     try {
       new Notification(title, {
         body,
-        icon: '/pwa-192x192.png',
+        icon: '/logo-masjid-aqsha.jpg',
       });
     } catch {
       // Abaikan pada context iframe terbatas

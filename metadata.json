@@ -1,6 +1,6 @@
 {
   "name": "Santri Ngaji",
-  "description": "Aplikasi PWA \"Santri Ngaji\" offline-first untuk Murid Sekolah Terpadu: al-Qur\u0027an nashi utsmani, jadwal \u0026 alarm suara, data capaian hafalan, serta ekspor PDF \u0026 Excel resmi.",
+  "description": "Aplikasi PWA \"Santri Ngaji\" offline-first untuk Murid Sekolah/Bimbel Terpadu: al-Qur\u0027an nashi utsmani, jadwal \u0026 alarm suara, data capaian hafalan, serta ekspor PDF \u0026 Excel resmi.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

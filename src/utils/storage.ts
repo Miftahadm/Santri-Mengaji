@@ -4,6 +4,7 @@ import {
   CURRENT_SCHEMA_VERSION,
   createInitialDatabase,
 } from '../data/defaultData';
+import { normalizeQoriId } from '../data/qoriData';
 
 const LS_KEY = 'santri_ngaji_db_v1';
 const LEGACY_LS_KEYS = [
@@ -181,17 +182,67 @@ export function normalizeAndReconcileDatabase(raw: Partial<AppDatabase>): {
   const upgradedFrom =
     previousVersion && previousVersion !== CURRENT_APP_VERSION ? previousVersion : null;
 
+  const rawProfile = { ...defaults.profile, ...(raw.profile || {}) };
+  if (
+    !rawProfile.schoolName ||
+    rawProfile.schoolName === 'Sekolah Terpadu Pesantren Trubus Iman'
+  ) {
+    rawProfile.schoolName = defaults.profile.schoolName;
+  }
+  if (!rawProfile.fullName || rawProfile.fullName === 'Miftahur Rosyidin, S.Sy, S.H.I') {
+    rawProfile.fullName = defaults.profile.fullName;
+  }
+  if (!rawProfile.nickName || rawProfile.nickName === 'Ustadz Miftah') {
+    rawProfile.nickName = defaults.profile.nickName;
+  }
+  if (
+    rawProfile.theme !== 'default' &&
+    rawProfile.theme !== 'biru' &&
+    rawProfile.theme !== 'ungu' &&
+    rawProfile.theme !== 'naruto'
+  ) {
+    rawProfile.theme = 'default';
+  }
+  rawProfile.qoriId = normalizeQoriId(rawProfile.qoriId);
+
+  const rawBranding = { ...defaults.branding, ...(raw.branding || {}) };
+  if (rawBranding.foundationName === 'YAYASAN SOSIAL DAN PENDIDIKAN ISLAM TRUBUS IMAN') {
+    rawBranding.foundationName = defaults.branding.foundationName;
+  }
+  if (rawBranding.institutionName === 'SEKOLAH TERPADU PONDOK PESANTREN TRUBUS IMAN') {
+    rawBranding.institutionName = defaults.branding.institutionName;
+  }
+  if (rawBranding.address === 'Jl. Padang Pangrapat, Kec. Tanah Grogot, Kab. Paser, Kalimantan Timur') {
+    rawBranding.address = defaults.branding.address;
+  }
+  if (rawBranding.contactInfo === 'Telp. (0543) 21000 · Website: trubusiman.ponpes.id · Email: admin@trubusiman.ponpes.id') {
+    rawBranding.contactInfo = defaults.branding.contactInfo;
+  }
+  if (rawBranding.principalName === 'KH. Pimpinan Pesantren Trubus Iman') {
+    rawBranding.principalName = defaults.branding.principalName;
+  }
+  if (rawBranding.principalTitle === 'Pimpinan / Kepala Sekolah Terpadu') {
+    rawBranding.principalTitle = defaults.branding.principalTitle;
+  }
+  if (rawBranding.city === 'Tanah Grogot') {
+    rawBranding.city = defaults.branding.city;
+  }
+
   const database: AppDatabase = {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     installedAppVersion: CURRENT_APP_VERSION,
     lastBackupAt: raw.lastBackupAt ?? null,
-    profile: { ...defaults.profile, ...(raw.profile || {}) },
+    profile: rawProfile,
     classes: Array.isArray(raw.classes) ? raw.classes : defaults.classes,
     students: Array.isArray(raw.students) ? raw.students : defaults.students,
     schedules: Array.isArray(raw.schedules) ? normalizeSchedules(raw.schedules) : defaults.schedules,
     hafalanRecords:
       Array.isArray(raw.hafalanRecords) && raw.hafalanRecords.length > 0
-        ? raw.hafalanRecords
+        ? raw.hafalanRecords.map((rec) =>
+            rec.musyrifName === 'Miftahur Rosyidin, S.Sy, S.H.I'
+              ? { ...rec, musyrifName: 'Nama Anda' }
+              : rec
+          )
         : defaults.hafalanRecords,
     quranBookmark:
       raw.quranBookmark && typeof raw.quranBookmark === 'object'
@@ -202,8 +253,7 @@ export function normalizeAndReconcileDatabase(raw: Partial<AppDatabase>): {
         ? raw.quranBookmarks
         : defaults.quranBookmarks,
     branding: {
-      ...defaults.branding,
-      ...(raw.branding || {}),
+      ...rawBranding,
       appName:
         !raw.branding?.appName || raw.branding.appName === 'Adm Guru Pesantren Trubus Iman'
           ? 'Santri Ngaji'
@@ -316,7 +366,7 @@ export function applyBrandingToDocument(branding: AppDatabase['branding']): void
     document.title = branding.appName;
   }
 
-  const iconHref = branding.logoDataUrl || '/logo-trubus-iman.png';
+  const iconHref = branding.logoDataUrl || '/logo-masjid-aqsha.jpg';
   let favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
   if (!favicon) {
     favicon = document.createElement('link');

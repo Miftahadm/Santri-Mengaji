@@ -85,8 +85,8 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ db }) => {
           Ekspor PDF &amp; Excel Resmi (Santri Ngaji)
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-          Unduh dokumen resmi ber-Kop Surat Sekolah Terpadu untuk Capaian Hafalan, Jadwal Mengaji,
-          dan Data Santri Ngaji
+          Unduh dokumen resmi ber-Kop Surat Sekolah/Bimbel Terpadu Anda untuk Capaian Hafalan,
+          Jadwal Mengaji, dan Data Santri Ngaji
         </p>
       </div>
 

@@ -20,6 +20,7 @@ import {
 import { formatLocalDateISO } from '../data/defaultData';
 import { SURAH_CATALOG } from '../data/quranUthmaniData';
 import { exportHafalanOfficial, formatIndonesianDate } from '../utils/exportOfficial';
+import { NarutoHeroOverlay } from '../components/NarutoThemeFX';
 
 interface HafalanPageProps {
   db: AppDatabase;
@@ -153,7 +154,7 @@ export const HafalanPage: React.FC<HafalanPageProps> = ({
       id: `haf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       date: formDate || todayISO,
       studentId: stu?.id || 'stu_default',
-      studentName: stu?.name || 'Santri Sekolah Terpadu',
+      studentName: stu?.name || 'Santri Ngaji',
       classId: cls?.id || 'cls_default',
       className: cls?.name || 'Kelas 7A',
       type: formType,
@@ -216,8 +217,9 @@ export const HafalanPage: React.FC<HafalanPageProps> = ({
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <section className="rounded-3xl bg-gradient-to-br from-[#064E3B] via-[#065F46] to-[#047857] text-white p-6 shadow-sm">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <section className="rounded-3xl bg-hero-theme relative overflow-hidden text-white p-6 shadow-sm">
+        {db.profile.theme === 'naruto' && <NarutoHeroOverlay />}
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 text-xs text-emerald-200">
               <Award className="w-4 h-4 shrink-0" />
@@ -227,8 +229,9 @@ export const HafalanPage: React.FC<HafalanPageProps> = ({
               Data Capaian Hafalan Al-Qur&apos;an
             </h1>
             <p className="text-xs sm:text-sm text-emerald-100/90 max-w-2xl">
-              Rekam setoran hafalan santri/murid Sekolah Terpadu lengkap dengan penilaian Tajwid,
-              Kelancaran, Fashahah, predikat otomatis, serta ekspor buku laporan PDF &amp; Excel resmi.
+              Rekam setoran hafalan santri/murid Sekolah/Bimbel Terpadu lengkap dengan penilaian
+              Tajwid, Kelancaran, Fashahah, predikat otomatis, serta ekspor buku laporan PDF &amp;
+              Excel resmi.
             </p>
           </div>
 

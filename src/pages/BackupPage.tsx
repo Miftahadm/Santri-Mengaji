@@ -114,7 +114,7 @@ export const BackupPage: React.FC<BackupPageProps> = ({
         institutionName: institutionName.trim() || prev.branding.institutionName,
         address: address.trim(),
         contactInfo: contactInfo.trim(),
-        city: city.trim() || 'Tanah Grogot',
+        city: city.trim() || 'Indonesia',
         principalTitle: principalTitle.trim() || prev.branding.principalTitle,
         principalName: principalName.trim() || prev.branding.principalName,
         principalNip: principalNip.trim(),
@@ -274,7 +274,7 @@ export const BackupPage: React.FC<BackupPageProps> = ({
             <BrandLogo logoDataUrl={logoDataUrl} size="lg" />
             <div className="flex-1 space-y-2">
               <p className="text-xs text-slate-600">
-                Logo Lembaga pada Kop Surat PDF (otomatis memakai logo Trubus Iman jika belum diubah).
+                Logo Lembaga pada Kop Surat PDF (otomatis memakai logo Masjid Al-Aqsha jika belum diubah).
               </p>
               <input
                 ref={logoInputRef}
@@ -320,7 +320,7 @@ export const BackupPage: React.FC<BackupPageProps> = ({
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1">
-                Nama Sekolah Terpadu (Kop Baris 2)
+                Nama Sekolah/Bimbel Terpadu (Kop Baris 2)
               </label>
               <input
                 type="text"

@@ -1,7 +1,7 @@
 /**
  * Official Santri Ngaji PDF & Excel Exporter + Student Excel Importer
  * Generates formatted official school documents with:
- * - Kop Surat Resmi Sekolah Terpadu / Pesantren Trubus Iman
+ * - Kop Surat Resmi Sekolah/Bimbel Terpadu Anda
  * - Document Metadata (Musyrif/Pembimbing, Halaqah, Semester, TA)
  * - Structured Data Tables (Capaian Hafalan, Jadwal Mengaji, Data Santri Ngaji)
  * - Official Signature Block
@@ -10,6 +10,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
+import masjidAqshaLogoUrl from '../assets/images/masjid_aqsha_logo_1796774684997.jpg';
 import {
   AdminBranding,
   ClassRoom,
@@ -62,7 +63,7 @@ function getPaperFormat(paperSize: 'a4' | 'f4'): string | [number, number] {
 let cachedDefaultLogoDataUrl: string | null = null;
 
 if (typeof window !== 'undefined') {
-  fetch('/logo-trubus-iman.png')
+  fetch(masjidAqshaLogoUrl)
     .then((r) => (r.ok ? r.blob() : null))
     .then((blob) => {
       if (!blob) return;
@@ -115,7 +116,7 @@ function renderOfficialKopSurat(
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
   doc.text(
-    (branding.foundationName || 'YAYASAN SOSIAL DAN PENDIDIKAN ISLAM TRUBUS IMAN').toUpperCase(),
+    (branding.foundationName || "LEMBAGA PENDIDIKAN AL-QUR'AN TERPADU").toUpperCase(),
     centerX,
     y + 4,
     { align: 'center' }
@@ -124,7 +125,7 @@ function renderOfficialKopSurat(
   doc.setTextColor(6, 95, 70);
   doc.setFontSize(13.5);
   doc.text(
-    (branding.institutionName || 'SEKOLAH TERPADU PONDOK PESANTREN TRUBUS IMAN').toUpperCase(),
+    (branding.institutionName || 'SEKOLAH/BIMBEL TERPADU ANDA').toUpperCase(),
     centerX,
     y + 9.8,
     { align: 'center' }
@@ -200,13 +201,13 @@ function renderOfficialSignature(
   doc.setTextColor(15, 23, 42);
 
   doc.text('Mengetahui,', leftX, y);
-  doc.text(`${branding.city || 'Tanah Grogot'}, ${formatTodayIndonesian()}`, rightX, y);
+  doc.text(`${branding.city || 'Indonesia'}, ${formatTodayIndonesian()}`, rightX, y);
 
-  doc.text(branding.principalTitle || 'Pimpinan / Kepala Sekolah Terpadu', leftX, y + 4.5);
+  doc.text(branding.principalTitle || 'Pimpinan / Kepala Sekolah/Bimbel Terpadu', leftX, y + 4.5);
   doc.text('Musyrif / Pembimbing Tahfidz,', rightX, y + 4.5);
 
   doc.setFont('helvetica', 'bold');
-  doc.text(branding.principalName || 'Pimpinan Sekolah Terpadu', leftX, y + 23);
+  doc.text(branding.principalName || 'Pimpinan Sekolah/Bimbel Terpadu Anda', leftX, y + 23);
   doc.text(profile.fullName || 'Pembimbing Tahfidz', rightX, y + 23);
 
   doc.setFont('helvetica', 'normal');
@@ -224,7 +225,7 @@ function renderOfficialSignature(
     doc.setFontSize(7.5);
     doc.setTextColor(100, 116, 139);
     doc.text(
-      `Dokumen Resmi ${branding.institutionName || 'Sekolah Terpadu'} · Dicetak melalui ${branding.appName}`,
+      `Dokumen Resmi ${branding.institutionName || 'Sekolah/Bimbel Terpadu Anda'} · Dicetak melalui ${branding.appName}`,
       14,
       doc.internal.pageSize.getHeight() - 7
     );
@@ -251,8 +252,8 @@ function saveOfficialExcel(params: {
   const colCount = Math.max(headers.length, 4);
 
   const aoa: Array<Array<string | number>> = [
-    [(branding.foundationName || 'YAYASAN SOSIAL DAN PENDIDIKAN ISLAM TRUBUS IMAN').toUpperCase()],
-    [(branding.institutionName || 'SEKOLAH TERPADU PONDOK PESANTREN TRUBUS IMAN').toUpperCase()],
+    [(branding.foundationName || "LEMBAGA PENDIDIKAN AL-QUR'AN TERPADU").toUpperCase()],
+    [(branding.institutionName || 'SEKOLAH/BIMBEL TERPADU ANDA').toUpperCase()],
     [`${branding.address || ''} · ${branding.contactInfo || ''}`],
     [],
     [documentTitle.toUpperCase()],
@@ -263,8 +264,8 @@ function saveOfficialExcel(params: {
     ...rows,
     [],
     [],
-    ['Mengetahui,', '', '', `${branding.city || 'Tanah Grogot'}, ${formatTodayIndonesian()}`],
-    [branding.principalTitle || 'Pimpinan / Kepala Sekolah Terpadu', '', '', 'Musyrif / Pembimbing Tahfidz'],
+    ['Mengetahui,', '', '', `${branding.city || 'Indonesia'}, ${formatTodayIndonesian()}`],
+    [branding.principalTitle || 'Pimpinan / Kepala Sekolah/Bimbel Terpadu', '', '', 'Musyrif / Pembimbing Tahfidz'],
     [],
     [],
     [branding.principalName || '', '', '', profile.fullName || ''],
@@ -384,7 +385,7 @@ export function exportHafalanOfficial(params: {
 
   const metaLines: Array<[string, string]> = [
     ['Musyrif / Pembimbing', profile.fullName],
-    ['Halaqah / Kelas', classRoom ? classRoom.name : 'Semua Halaqah Sekolah Terpadu'],
+    ['Halaqah / Kelas', classRoom ? classRoom.name : 'Semua Halaqah'],
     ['Semester / TA', `${profile.semester} / ${profile.academicYear}`],
     ['Total Setoran', `${sorted.length} sesi (${totalAyahs} ayat · ${uniqueJuz} Juz)`],
   ];
@@ -566,7 +567,7 @@ export function exportStudentsOfficial(params: {
     buildAndSaveOfficialPDF({
       branding,
       profile,
-      documentTitle: 'Daftar Data Santri Ngaji (Murid Sekolah Terpadu)',
+      documentTitle: 'Daftar Data Santri Ngaji (Murid Sekolah/Bimbel Terpadu)',
       metaLines,
       headers,
       rows,
@@ -578,7 +579,7 @@ export function exportStudentsOfficial(params: {
       branding,
       profile,
       sheetName: 'Data Santri Ngaji',
-      documentTitle: 'Daftar Data Santri Ngaji (Murid Sekolah Terpadu)',
+      documentTitle: 'Daftar Data Santri Ngaji (Murid Sekolah/Bimbel Terpadu)',
       metaLines,
       headers,
       rows,

@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import masjidAqshaLogoUrl from '../assets/images/masjid_aqsha_logo_1796774684997.jpg';
 
-export const DEFAULT_LOGO_LOCAL = '/logo-trubus-iman.png';
-export const DEFAULT_LOGO_REMOTE =
-  'https://trubusiman.sch.id/wp-content/uploads/2023/02/Desain-tanpa-judul.png';
+export const DEFAULT_LOGO_LOCAL = masjidAqshaLogoUrl;
+export const DEFAULT_LOGO_PUBLIC = '/logo-masjid-aqsha.jpg';
 
 interface BrandLogoProps {
   logoDataUrl: string | null;
@@ -20,11 +20,11 @@ const SIZE_MAP = {
 
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   logoDataUrl,
-  alt = 'Logo Pesantren Trubus Iman',
+  alt = 'Logo Masjid Al-Aqsa — Santri Ngaji',
   size = 'md',
   className = '',
 }) => {
-  // 0 = primary (custom or bundled local official logo), 1 = remote official URL, 2 = vector fallback
+  // 0 = custom logo or bundled Masjid Al-Aqsa image, 1 = public Masjid Al-Aqsa fallback, 2 = vector Masjid Al-Aqsa fallback
   const [stage, setStage] = useState<0 | 1 | 2>(0);
 
   useEffect(() => {
@@ -35,7 +35,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
     stage === 0
       ? logoDataUrl || DEFAULT_LOGO_LOCAL
       : stage === 1
-        ? DEFAULT_LOGO_REMOTE
+        ? DEFAULT_LOGO_PUBLIC
         : null;
 
   if (src) {
@@ -45,7 +45,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         alt={alt}
         referrerPolicy="no-referrer"
         onError={() => setStage((prev) => (prev < 2 ? ((prev + 1) as 1 | 2) : 2))}
-        className={`${SIZE_MAP[size]} object-contain bg-white border border-slate-200/80 shrink-0 shadow-xs ${className}`}
+        className={`${SIZE_MAP[size]} object-cover bg-white border border-slate-200/80 shrink-0 shadow-xs ${className}`}
       />
     );
   }
@@ -58,9 +58,12 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       <svg viewBox="0 0 64 64" fill="none" className="w-full h-full">
         <rect width="64" height="64" fill="#065F46" />
         <rect x="4" y="4" width="56" height="56" rx="10" stroke="#F59E0B" strokeOpacity="0.45" strokeWidth="1.5" />
-        <path d="M32 14C26 19 22.5 22.5 22.5 27.5H41.5C41.5 22.5 38 19 32 14Z" fill="#F59E0B" />
-        <path d="M15 31C15 29.5 16.2 28.5 17.5 28.5H28C30.2 28.5 32 30.3 32 32.5V47C32 45.2 30.2 44 28 44H17.5C16.2 44 15 43 15 41.5V31Z" fill="#FFFFFF" />
-        <path d="M49 31C49 29.5 47.8 28.5 46.5 28.5H36C33.8 28.5 32 30.3 32 32.5V47C32 45.2 33.8 44 36 44H46.5C47.8 44 49 43 49 41.5V31Z" fill="#ECFDF5" />
+        <path d="M29 14C22.5 18.5 19.5 22.5 19.5 27.5H38.5C38.5 22.5 35.5 18.5 29 14Z" fill="#F59E0B" />
+        <rect x="14" y="30" width="30" height="17" rx="1.5" fill="#FFFFFF" />
+        <path d="M25 47V36C25 33.8 26.8 32 29 32C31.2 32 33 33.8 33 36V47H25Z" fill="#065F46" />
+        <rect x="46" y="22" width="6" height="25" rx="1" fill="#ECFDF5" />
+        <path d="M45 22H53L49 16L45 22Z" fill="#F59E0B" />
+        <rect x="11" y="47" width="42" height="3" rx="1.5" fill="#F59E0B" />
       </svg>
     </div>
   );

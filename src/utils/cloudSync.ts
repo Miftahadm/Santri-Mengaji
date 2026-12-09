@@ -189,7 +189,7 @@ function deriveWorkspaceMeta(user: User, db: AppDatabase, syncRevision: number) 
   )
     .trim()
     .slice(0, 80);
-  const schoolName = (db.profile.schoolName || 'Sekolah Terpadu Pesantren Trubus Iman')
+  const schoolName = (db.profile.schoolName || 'Sekolah/Bimbel Terpadu Anda')
     .trim()
     .slice(0, 160);
   const appVersion = (db.installedAppVersion || '2.4.0').trim().slice(0, 32);
@@ -199,7 +199,7 @@ function deriveWorkspaceMeta(user: User, db: AppDatabase, syncRevision: number) 
     uid: user.uid,
     displayName: displayName || 'Pembimbing Santri',
     nickName: nickName || 'Ustadz/ah',
-    schoolName: schoolName || 'Sekolah Terpadu Pesantren Trubus Iman',
+    schoolName: schoolName || 'Sekolah/Bimbel Terpadu Anda',
     appVersion,
     syncRevision: Math.max(0, Math.floor(syncRevision)),
   };
@@ -212,7 +212,7 @@ function deriveWorkspaceMeta(user: User, db: AppDatabase, syncRevision: number) 
 }
 
 function derivePrivateAccountMeta(user: User, db: AppDatabase) {
-  const email = (user.email || 'santringaji@trubusiman.sch.id').trim().slice(0, 200);
+  const email = (user.email || 'santringaji@sekolahanda.id').trim().slice(0, 200);
   const fullName = (db.profile.fullName || user.displayName || email).trim().slice(0, 160);
   const nipNiy = (db.profile.nipNiy || '').trim().slice(0, 64);
 
@@ -303,13 +303,13 @@ function buildPersonalizedDatabaseForNewTeacher(
 ): AppDatabase {
   const base = legacyDb ? normalizeAndReconcileDatabase(legacyDb).database : createInitialDatabase();
   const googleName = (user.displayName || '').trim();
-  const defaultFullName = 'Miftahur Rosyidin, S.Sy, S.H.I';
+  const defaultFullName = 'Nama Anda';
 
   const shouldAdaptName =
     !legacyDb ||
-    (base.profile.fullName === defaultFullName &&
-      googleName &&
-      !googleName.toLowerCase().includes('miftah'));
+    ((base.profile.fullName === defaultFullName ||
+      base.profile.fullName === 'Miftahur Rosyidin, S.Sy, S.H.I') &&
+      Boolean(googleName));
 
   if (!shouldAdaptName) {
     return base;

@@ -16,17 +16,20 @@ import {
   Volume2,
 } from 'lucide-react';
 import { User } from 'firebase/auth';
-import { AppDatabase, NavTab, ScheduleItem } from '../types';
+import { AppDatabase, AppTheme, NavTab, ScheduleItem } from '../types';
 import { CloudSyncState } from '../utils/cloudSync';
 import { DAY_NAMES, getTodayDayOfWeek } from '../data/defaultData';
 import { formatIndonesianDate, formatTodayIndonesian } from '../utils/exportOfficial';
 import { BrandLogo } from '../components/BrandLogo';
+import { NarutoHeroOverlay } from '../components/NarutoThemeFX';
+import { ThemePicker } from '../components/ThemePicker';
 
 interface DashboardPageProps {
   db: AppDatabase;
   onNavigate: (tab: NavTab) => void;
   onTriggerAlarmPreview: (schedule: ScheduleItem) => void;
   onOpenProfile: () => void;
+  onSelectTheme?: (theme: AppTheme) => void;
   authUser?: User | null;
   offlineGuestMode?: boolean;
   cloudSyncStatus?: CloudSyncState;
@@ -52,6 +55,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   onNavigate,
   onTriggerAlarmPreview,
   onOpenProfile,
+  onSelectTheme,
   authUser,
   offlineGuestMode,
   cloudSyncStatus = 'idle',
@@ -105,8 +109,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   return (
     <div className="space-y-6">
       {/* Hero Greeting Card */}
-      <section className="rounded-3xl bg-gradient-to-br from-[#064E3B] via-[#065F46] to-[#047857] text-white p-6 sm:p-7 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <section className="rounded-3xl bg-hero-theme relative overflow-hidden text-white p-6 sm:p-7 shadow-sm">
+        {db.profile.theme === 'naruto' && <NarutoHeroOverlay />}
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-start gap-4">
             {db.profile.photoDataUrl ? (
               <div className="flex flex-col items-center gap-2 shrink-0">
@@ -163,7 +168,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
         {/* Next Mengaji Schedule Highlight */}
         {nextSchedule ? (
-          <div className="mt-6 rounded-2xl bg-white text-slate-900 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+          <div className="relative z-10 mt-6 rounded-2xl bg-white text-slate-900 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
             <div className="flex items-center gap-4 min-w-0">
               <div className="rounded-xl bg-emerald-50 border border-emerald-200/80 px-3.5 py-2.5 text-center shrink-0 min-w-[74px]">
                 <p className="text-[10px] font-semibold text-emerald-800">Jadwal</p>
@@ -204,7 +209,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             </div>
           </div>
         ) : (
-          <div className="mt-6 rounded-2xl bg-white/10 border border-white/15 p-4 flex items-center justify-between gap-4">
+          <div className="relative z-10 mt-6 rounded-2xl bg-white/10 border border-white/15 p-4 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <Clock className="w-5 h-5 text-emerald-200 shrink-0" />
               <p className="text-sm text-emerald-50">
@@ -221,6 +226,25 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </div>
         )}
       </section>
+
+      {/* Theme Picker Bar */}
+      {onSelectTheme && (
+        <section className="rounded-2xl bg-white border border-slate-200/90 p-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="text-xs sm:text-sm font-bold text-slate-900">Tema Tampilan Aplikasi</p>
+            <p className="text-xs text-slate-500">
+              Pilih Hijau (Default), Biru, Ungu, atau Animasi Naruto
+            </p>
+          </div>
+          <div className="w-full sm:w-auto sm:min-w-[300px]">
+            <ThemePicker
+              currentTheme={db.profile.theme}
+              onSelectTheme={onSelectTheme}
+              variant="compact"
+            />
+          </div>
+        </section>
+      )}
 
       {/* Google Cloud Sync Bar */}
       {authUser ? (
@@ -351,7 +375,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         <div className="lg:col-span-8 space-y-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-slate-900">
-              Menu Utama Santri Ngaji · Murid Sekolah Terpadu
+              Menu Utama Santri Ngaji · Sekolah/Bimbel Terpadu Anda
             </h2>
             <span className="text-xs font-medium text-emerald-800">Offline-First PWA</span>
           </div>
@@ -360,7 +384,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('quran')}
-              className="text-left rounded-2xl bg-gradient-to-br from-emerald-900 to-teal-900 text-white p-5 hover:shadow-md transition-all border border-emerald-700"
+              className="text-left rounded-2xl bg-hero-card-theme relative overflow-hidden text-white p-5 hover:shadow-md transition-all border border-emerald-700"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="w-11 h-11 rounded-xl bg-white/15 border border-white/20 text-amber-300 flex items-center justify-center">
@@ -428,8 +452,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 Ekspor PDF &amp; Excel Resmi
               </h3>
               <p className="mt-1 text-xs text-slate-600 leading-relaxed">
-                Kop Surat Sekolah Terpadu · Laporan Capaian Hafalan, Jadwal Mengaji &amp; Data
-                Santri
+                Kop Surat Sekolah/Bimbel Terpadu · Laporan Capaian Hafalan, Jadwal Mengaji &amp;
+                Data Santri
               </p>
             </button>
           </div>

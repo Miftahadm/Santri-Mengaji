@@ -17,16 +17,19 @@ import {
   Users,
 } from 'lucide-react';
 import { User } from 'firebase/auth';
-import { AppDatabase, NavTab } from '../types';
+import { AppDatabase, AppTheme, NavTab } from '../types';
 import { CloudSyncState } from '../utils/cloudSync';
 import { BrandLogo } from './BrandLogo';
+import { NarutoThemeFX } from './NarutoThemeFX';
 import { OfflineIndicator, PWAInstallButton } from './PWAInstallButton';
+import { ThemePicker } from './ThemePicker';
 
 interface LayoutProps {
   db: AppDatabase;
   activeTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
   onOpenProfileModal: () => void;
+  onSelectTheme?: (theme: AppTheme) => void;
   authUser?: User | null;
   offlineGuestMode?: boolean;
   cloudSyncStatus?: CloudSyncState;
@@ -87,6 +90,7 @@ export const Layout: React.FC<LayoutProps> = ({
   activeTab,
   onSelectTab,
   onOpenProfileModal,
+  onSelectTheme,
   authUser,
   offlineGuestMode,
   cloudSyncStatus = 'idle',
@@ -98,7 +102,9 @@ export const Layout: React.FC<LayoutProps> = ({
   const isMoreSection = ['more', 'students', 'reports', 'backup'].includes(activeTab);
 
   return (
-    <div className="min-h-screen bg-[#F6F8F7] text-slate-900 flex">
+    <div className="min-h-screen bg-app-canvas text-slate-900 flex relative">
+      {db.profile.theme === 'naruto' && <NarutoThemeFX />}
+
       {/* Desktop Persistent Sidebar */}
       <aside className="hidden lg:flex lg:flex-col lg:w-68 lg:fixed lg:inset-y-0 bg-white border-r border-slate-200/90 z-30">
         <div className="px-5 py-4 border-b border-slate-200/80 flex items-center gap-3">
@@ -145,6 +151,17 @@ export const Layout: React.FC<LayoutProps> = ({
         </nav>
 
         <div className="p-4 border-t border-slate-200/80 space-y-2.5">
+          {onSelectTheme && (
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-semibold text-slate-500 px-0.5">Tema Tampilan</p>
+              <ThemePicker
+                currentTheme={db.profile.theme}
+                onSelectTheme={onSelectTheme}
+                variant="compact"
+              />
+            </div>
+          )}
+
           <PWAInstallButton />
 
           {authUser ? (
@@ -252,7 +269,7 @@ export const Layout: React.FC<LayoutProps> = ({
       </aside>
 
       {/* Main Content Workspace */}
-      <div className="flex-1 lg:pl-68 flex flex-col min-w-0">
+      <div className="flex-1 lg:pl-68 flex flex-col min-w-0 relative z-10">
         {/* Compact Mobile Top App Bar (52px) */}
         <header className="lg:hidden sticky top-0 z-30 h-[52px] bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">

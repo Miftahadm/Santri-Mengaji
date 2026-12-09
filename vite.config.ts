@@ -12,12 +12,12 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['logo-trubus-iman.png', 'icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png', 'og-thumbnail.png'],
+        includeAssets: ['logo-masjid-aqsha.jpg', 'icon.svg'],
         manifest: {
           id: '/',
           name: 'Santri Ngaji',
           short_name: 'Santri Ngaji',
-          description: 'Aplikasi PWA "Santri Ngaji" offline-first untuk Murid Sekolah Terpadu: al-Qur\'an nashi utsmani, jadwal & alarm suara, data capaian hafalan, serta ekspor PDF & Excel resmi.',
+          description: 'Aplikasi PWA "Santri Ngaji" offline-first untuk Murid Sekolah/Bimbel Terpadu: al-Qur\'an nashi utsmani, jadwal & alarm suara, data capaian hafalan, serta ekspor PDF & Excel resmi.',
           theme_color: '#065F46',
           background_color: '#F6F8F7',
           display: 'standalone',
@@ -27,29 +27,31 @@ export default defineConfig(() => {
           lang: 'id',
           icons: [
             {
-              src: '/pwa-192x192.png',
-              sizes: '192x192',
-              type: 'image/png',
+              src: '/logo-masjid-aqsha.jpg',
+              sizes: '512x512',
+              type: 'image/jpeg',
               purpose: 'any',
             },
             {
-              src: '/pwa-512x512.png',
-              sizes: '512x512',
-              type: 'image/png',
-              purpose: 'any',
-            },
-            {
-              src: '/pwa-maskable-512x512.png',
-              sizes: '512x512',
-              type: 'image/png',
-              purpose: 'maskable',
+              src: '/icon.svg',
+              sizes: 'any',
+              type: 'image/svg+xml',
+              purpose: 'any maskable',
             },
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,svg,woff,woff2}'],
           maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
           runtimeCaching: [
+            {
+              urlPattern: /^https:\/\/firestore\.googleapis\.com\/.*/i,
+              handler: 'NetworkOnly',
+            },
+            {
+              urlPattern: /^https:\/\/(identitytoolkit|securetoken)\.googleapis\.com\/.*/i,
+              handler: 'NetworkOnly',
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',

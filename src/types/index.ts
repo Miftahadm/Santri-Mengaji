@@ -18,6 +18,18 @@ export type NavTab =
   | 'backup'
   | 'more';
 
+export type AppTheme = 'default' | 'biru' | 'ungu' | 'naruto';
+
+export type QoriId =
+  | 'sudais'
+  | 'alafasy'
+  | 'maher'
+  | 'dosari'
+  | 'ghamdi'
+  | 'abdulbasit'
+  | 'husary'
+  | 'minshawi';
+
 export interface TeacherProfile {
   fullName: string;
   nickName: string; // Dipakai pada sapaan beranda & alarm suara TTS
@@ -32,6 +44,8 @@ export interface TeacherProfile {
   alarmVolume: number; // 0 to 1
   voiceRate: number; // 0.7 to 1.3
   notificationPermission: 'default' | 'granted' | 'denied';
+  theme?: AppTheme;
+  qoriId?: QoriId;
 }
 
 export interface ClassRoom {

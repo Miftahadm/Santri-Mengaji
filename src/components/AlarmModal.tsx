@@ -68,8 +68,8 @@ export const AlarmModal: React.FC<AlarmModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#042F2E]/95 backdrop-blur-md p-4 text-white">
-      <div className="w-full max-w-md rounded-3xl bg-gradient-to-b from-emerald-900 to-[#052E24] border border-emerald-700/60 p-7 text-center shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-md p-4 text-white">
+      <div className="w-full max-w-md rounded-3xl bg-alarm-theme border border-emerald-700/60 p-7 text-center shadow-2xl">
         <p className="font-mono text-5xl font-bold tracking-tight tabular-nums text-white">
           {clockText}
         </p>
@@ -134,7 +134,7 @@ export const AlarmModal: React.FC<AlarmModalProps> = ({
           Matikan Alarm
         </button>
 
-        <p className="mt-4 text-xs text-emerald-300/80">Santri Ngaji · Sekolah Terpadu</p>
+        <p className="mt-4 text-xs text-emerald-300/80">Santri Ngaji · Sekolah/Bimbel Terpadu Anda</p>
       </div>
     </div>
   );

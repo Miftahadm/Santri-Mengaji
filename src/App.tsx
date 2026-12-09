@@ -5,12 +5,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { registerSW } from 'virtual:pwa-register';
-import { NavTab, ScheduleItem } from './types';
+import { AppTheme, NavTab, QoriId, ScheduleItem } from './types';
 import { getTodayDayOfWeek } from './data/defaultData';
 import { SURAH_CATALOG } from './data/quranUthmaniData';
 import { useAppStore } from './hooks/useAppStore';
 import { useTeacherAuth } from './hooks/useTeacherAuth';
 import { buildAlarmSpeechText, sendBrowserNotification } from './utils/audioAlarm';
+import { applyThemeToDocument, getStoredAppTheme } from './utils/theme';
 import { AuthScreen } from './components/AuthScreen';
 import { Layout } from './components/Layout';
 import { AlarmModal } from './components/AlarmModal';
@@ -60,8 +61,9 @@ export default function App() {
   const triggeredKeyRef = useRef<Set<string>>(new Set());
   const snoozeTimerRef = useRef<number | null>(null);
 
-  // Register PWA Service Worker for offline caching
+  // Apply cached theme on startup & register PWA Service Worker for offline caching
   useEffect(() => {
+    applyThemeToDocument(getStoredAppTheme());
     try {
       registerSW({ immediate: true });
     } catch {
@@ -121,9 +123,30 @@ export default function App() {
     }, minutes * 60 * 1000);
   };
 
+  const handleSelectTheme = (theme: AppTheme) => {
+    applyThemeToDocument(theme);
+    updateDb((prev) => ({
+      ...prev,
+      profile: {
+        ...prev.profile,
+        theme,
+      },
+    }));
+  };
+
+  const handleSelectQori = (qoriId: QoriId) => {
+    updateDb((prev) => ({
+      ...prev,
+      profile: {
+        ...prev.profile,
+        qoriId,
+      },
+    }));
+  };
+
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-[#F6F8F7] flex items-center justify-center p-6">
+      <div className="min-h-screen bg-app-canvas flex items-center justify-center p-6">
         <div className="text-center space-y-2">
           <div className="w-10 h-10 rounded-xl bg-emerald-800 mx-auto animate-pulse" />
           <p className="text-sm font-semibold text-slate-700">
@@ -149,7 +172,7 @@ export default function App() {
 
   if (!loaded) {
     return (
-      <div className="min-h-screen bg-[#F6F8F7] flex items-center justify-center p-6">
+      <div className="min-h-screen bg-app-canvas flex items-center justify-center p-6">
         <div className="text-center space-y-2">
           <div className="w-10 h-10 rounded-xl bg-emerald-800 mx-auto animate-pulse" />
           <p className="text-sm font-semibold text-slate-700">
@@ -169,6 +192,7 @@ export default function App() {
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         onOpenProfileModal={() => setProfileModalOpen(true)}
+        onSelectTheme={handleSelectTheme}
         authUser={user}
         offlineGuestMode={offlineGuestMode}
         cloudSyncStatus={cloudSyncStatus}
@@ -188,6 +212,7 @@ export default function App() {
             onNavigate={setActiveTab}
             onTriggerAlarmPreview={(sch) => setActiveAlarm(sch)}
             onOpenProfile={() => setProfileModalOpen(true)}
+            onSelectTheme={handleSelectTheme}
             authUser={user}
             offlineGuestMode={offlineGuestMode}
             cloudSyncStatus={cloudSyncStatus}
@@ -211,6 +236,7 @@ export default function App() {
           <QuranUthmaniPage
             db={db}
             onUpdateDb={updateDb}
+            onOpenQoriSettings={() => setActiveTab('more')}
             onRecordHafalanFromSurah={(surahNumber, ayahNumber) => {
               setHafalanDraftSurah({ surahNumber, ayahNumber });
               setActiveTab('hafalan');
@@ -274,6 +300,8 @@ export default function App() {
             db={db}
             onNavigate={setActiveTab}
             onOpenProfile={() => setProfileModalOpen(true)}
+            onSelectTheme={handleSelectTheme}
+            onSelectQori={handleSelectQori}
             authUser={user}
             offlineGuestMode={offlineGuestMode}
             cloudSyncStatus={cloudSyncStatus}

@@ -165,7 +165,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     playAlarmChime(0.9);
     window.setTimeout(() => {
       speakIndonesian(
-        `${nickName || fullName || 'Ustadz'}, lima menit lagi waktunya mengaji Al-Qur'an bersama ${
+        `${nickName || fullName || 'Nama Anda'}, lima menit lagi waktunya mengaji Al-Qur'an bersama ${
           classList[0]?.name || 'Halaqah 7A'
         }.`,
         0.9,
@@ -199,7 +199,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       nickName: nickName.trim() || fullName.trim() || profile.nickName,
       gender,
       nipNiy: nipNiy.trim(),
-      schoolName: schoolName.trim() || 'Sekolah Terpadu Pesantren Trubus Iman',
+      schoolName: schoolName.trim() || 'Sekolah/Bimbel Terpadu Anda',
       academicYear: academicYear.trim() || '2026/2027',
       semester,
       photoDataUrl: photoDataUrl || null,
@@ -218,7 +218,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             <p className="text-xs text-emerald-200">Langkah {step} dari 3</p>
             <h2 className="text-lg font-semibold">
               {step === 1
-                ? 'Biodata Pembimbing & Sekolah Terpadu'
+                ? 'Biodata Pembimbing & Lembaga'
                 : step === 2
                   ? 'Pilih Halaqah & Kelas Mengaji'
                   : 'Pengaturan Alarm Mengaji & Suara'}
@@ -313,7 +313,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Contoh: Miftahur Rosyidin, S.Sy, S.H.I"
+                  placeholder="Contoh: Nama Lengkap Anda"
                   className="w-full min-h-[44px] rounded-xl border border-slate-200 px-3.5 text-sm focus:border-emerald-700 focus:outline-none"
                 />
               </div>
@@ -326,7 +326,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   type="text"
                   value={nickName}
                   onChange={(e) => setNickName(e.target.value)}
-                  placeholder="Contoh: Ustadz Miftah"
+                  placeholder="Contoh: Nama Anda"
                   className="w-full min-h-[44px] rounded-xl border border-slate-200 px-3.5 text-sm focus:border-emerald-700 focus:outline-none"
                 />
               </div>
@@ -376,13 +376,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-600 mb-1.5">
-                    Nama Sekolah Terpadu / Unit
+                    Nama Sekolah/Bimbel Terpadu / Unit
                   </label>
                   <input
                     type="text"
                     value={schoolName}
                     onChange={(e) => setSchoolName(e.target.value)}
-                    placeholder="Sekolah Terpadu Pesantren Trubus Iman"
+                    placeholder="Sekolah/Bimbel Terpadu Anda"
                     className="w-full min-h-[44px] rounded-xl border border-slate-200 px-3.5 text-sm focus:border-emerald-700 focus:outline-none"
                   />
                 </div>
@@ -566,7 +566,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                       Suara Bahasa Indonesia (TTS)
                     </h4>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Alarm akan menyapa: “{nickName || 'Ustadz Miftah'}, lima menit lagi waktunya
+                      Alarm akan menyapa: “{nickName || 'Nama Anda'}, lima menit lagi waktunya
                       mengaji Al-Qur&apos;an...”
                     </p>
                   </div>
